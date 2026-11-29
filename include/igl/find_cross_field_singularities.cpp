@@ -34,6 +34,10 @@ IGL_INLINE void igl::find_cross_field_singularities(const Eigen::MatrixBase<Deri
   singularityIndex.setZero(V.rows(),1);
   for (unsigned int vid=0;vid<V.rows();vid++)
   {
+    // Unreferenced vertices have no star. V_border only has F.maxCoeff()+1
+    // entries, so they must be skipped before it is read.
+    if (VF[vid].empty())
+      continue;
     ///check that is on border..
     if (V_border[vid])
       continue;

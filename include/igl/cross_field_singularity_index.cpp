@@ -35,12 +35,19 @@ IGL_INLINE void igl::cross_field_singularity_index(
   assert(PD1.rows() == F.rows() && PD1.cols() == 3 && "PD1 must be #F by 3");
   assert(N >= 1 && "N must be a positive symmetry degree");
   const Scalar period = Scalar(2.0*igl::PI)/Scalar(N);
+  const Eigen::Index m = F.rows();
+  const Eigen::Index n = V.rows();
+  if(m == 0)
+  {
+    // No faces, so no vertex has a star
+    index.setZero(n,1);
+    return;
+  }
 
   // Per-face right-handed tangent frame (B1, B2 = B3 × B1, B3 = normal)
   PlainMatrix<DerivedV> B1,B2,B3;
   igl::local_basis(V,F,B1,B2,B3);
   // Angle of the field representative in each face frame
-  const Eigen::Index m = F.rows();
   Eigen::Matrix<Scalar,Eigen::Dynamic,1> theta(m);
   for(Eigen::Index f = 0;f<m;f++)
   {
@@ -51,9 +58,10 @@ IGL_INLINE void igl::cross_field_singularity_index(
 
   // Holonomy accumulator, initialised to the angle defect
   // K_v = 2π - Σ corner angles
-  const Eigen::Index n = V.rows();
   Eigen::Matrix<Scalar,Eigen::Dynamic,1> H =
     Eigen::Matrix<Scalar,Eigen::Dynamic,1>::Constant(n,Scalar(2.0*igl::PI));
+  // Vertices of V that no face refers to have no star and no index
+  std::vector<bool> is_referenced(n,false);
   {
     PlainMatrix<DerivedV> A;
     igl::internal_angles(V,F,A);
@@ -62,6 +70,7 @@ IGL_INLINE void igl::cross_field_singularity_index(
       for(int j = 0;j<3;j++)
       {
         H(F(f,j)) -= A(f,j);
+        is_referenced[F(f,j)] = true;
       }
     }
   }
@@ -113,11 +122,13 @@ IGL_INLINE void igl::cross_field_singularity_index(
     }
   }
 
+  // is_border has F.maxCoeff()+1 entries, which is fewer than n when V ends
+  // with unreferenced vertices; is_referenced[v] guards the access
   const std::vector<bool> is_border = igl::is_border_vertex(F);
   index.setZero(n,1);
   for(Eigen::Index v = 0;v<n;v++)
   {
-    if(is_border[v])
+    if(!is_referenced[v] || is_border[v])
     {
       continue;
     }

@@ -60,7 +60,8 @@ namespace igl
   /// @param[in] N    rotational symmetry degree of the field: 4 for a cross
   ///                 field, 2 for a line field, 1 for a vector field
   /// @param[out] index  #V list of signed integer indices in units of 1/N
-  ///                 turns. Boundary vertices are assigned 0.
+  ///                 turns. Boundary vertices and vertices not referenced by
+  ///                 F are assigned 0.
   ///
   /// \see find_cross_field_singularities, cross_field_mismatch
   template <

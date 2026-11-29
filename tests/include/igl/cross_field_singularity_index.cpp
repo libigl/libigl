@@ -389,3 +389,50 @@ TEST_CASE("cross_field_singularity_index: accepts unnormalized and non-tangent i
   REQUIRE(M.cols() == 1);
   REQUIRE(M.col(0) == I);
 }
+
+TEST_CASE("cross_field_singularity_index: unreferenced vertices", "[igl]")
+{
+  // Vertices that no face refers to have no star, so they report 0 and leave
+  // every other vertex unchanged. One is placed before the mesh (so it lies
+  // below F.maxCoeff()) and three after it (above F.maxCoeff(), where
+  // is_border_vertex has no entry).
+  const int n = 8, lead = 1, trail = 3;
+  Eigen::MatrixXd V,PD1,PD2; Eigen::MatrixXi F;
+  bipyramid(n,V,F,PD1,PD2);
+  Eigen::VectorXi I;
+  igl::cross_field_singularity_index(V,F,PD1,I);
+  REQUIRE(I.sum() == 4*2);
+
+  Eigen::MatrixXd V2 = Eigen::MatrixXd::Constant(lead + V.rows() + trail,3,0.25);
+  V2.middleRows(lead,V.rows()) = V;
+  const Eigen::MatrixXi F2 = F.array() + lead;
+  for(const int N : {1,2,4})
+  {
+    INFO("N = " << N);
+    Eigen::VectorXi J,J2;
+    igl::cross_field_singularity_index(V,F,PD1,N,J);
+    igl::cross_field_singularity_index(V2,F2,PD1,N,J2);
+    REQUIRE(J2.size() == V2.rows());
+    REQUIRE(J2.head(lead).isZero());
+    REQUIRE(J2.tail(trail).isZero());
+    REQUIRE(J2.segment(lead,V.rows()) == J);
+    REQUIRE(J2.sum() == N*2);
+  }
+  // Same input for the mod 4 function
+  Eigen::VectorXi S,SI,S2,SI2;
+  igl::find_cross_field_singularities(V,F,PD1,PD2,S,SI,false);
+  igl::find_cross_field_singularities(V2,F2,PD1,PD2,S2,SI2,false);
+  REQUIRE(SI2.size() == V2.rows());
+  REQUIRE(SI2.head(lead).isZero());
+  REQUIRE(SI2.tail(trail).isZero());
+  REQUIRE(SI2.segment(lead,V.rows()) == SI);
+  REQUIRE(S2.segment(lead,V.rows()) == S);
+
+  // No faces at all
+  const Eigen::MatrixXi F0(0,3);
+  const Eigen::MatrixXd P0(0,3);
+  Eigen::VectorXi I0;
+  igl::cross_field_singularity_index(V,F0,P0,I0);
+  REQUIRE(I0.size() == V.rows());
+  REQUIRE(I0.isZero());
+}
