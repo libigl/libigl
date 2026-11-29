@@ -22,7 +22,7 @@ namespace igl
   ///
   ///     index(v) = N * (K_v + Σ_e r_e) / (2π)
   ///
-  /// where K_v is the angle defect at v and r_e ∈ [-π/N, π/N) is the residual
+  /// where K_v is the angle defect at v and r_e ∈ [-π/N, π/N] is the residual
   /// rotation of the field across each edge e of the star of v after
   /// transporting it across the edge (unfolding) and removing the nearest
   /// multiple of 2π/N. The quantity on the right is an exact integer for every
@@ -44,7 +44,12 @@ namespace igl
   /// resolves it, i.e. when the field turns by less than π/N relative to
   /// parallel transport across every edge of the star. A field that turns
   /// faster than that is aliased (as it is for any discrete method), but the
-  /// sum rule above still holds.
+  /// sum rule above still holds. A turn of exactly π/N across an edge sits on
+  /// that limit: the two nearest multiples of 2π/N are equally close, and the
+  /// choice between them moves one unit of index from one endpoint of the
+  /// edge to the other. The output is then an integer and obeys the sum rule,
+  /// but which endpoint receives the unit is a convention, and in floating
+  /// point it is decided by rounding error.
   ///
   /// @param[in] V    #V by 3 list of vertex positions
   /// @param[in] F    #F by 3 list of triangle indices, consistently

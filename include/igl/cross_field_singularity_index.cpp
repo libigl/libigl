@@ -99,8 +99,15 @@ IGL_INLINE void igl::cross_field_singularity_index(
       const Scalar delta = theta(g) - (theta(f) - af + ag);
       // Principal residual in [-π/N, π/N]: the part of the rotation that is
       // not explained by the N-fold symmetry (what cross_field_mismatch
-      // rounds away)
-      const Scalar r = delta - period*std::round(delta/period);
+      // rounds away). std::remainder is the identity on the closed interval,
+      // so a delta of exactly ±π/N keeps its sign. No rule can do better at
+      // that tie: a residual that is both antisymmetric under swapping f and
+      // g and unchanged by adding 2π/N to delta would have to satisfy
+      // r(π/N) = r(-π/N) = -r(π/N), i.e. r = 0, which is not congruent to
+      // π/N. The two candidates ±π/N move one unit of index between a and
+      // b; the index is an integer and the sum over the mesh is the same
+      // either way.
+      const Scalar r = std::remainder(delta,period);
       H(b) += r;
       H(a) -= r;
     }
