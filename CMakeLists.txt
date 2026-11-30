@@ -173,8 +173,8 @@ if(LIBIGL_INSTALL)
     set(project_config_in "${PROJECT_SOURCE_DIR}/cmake/igl/libigl-config.cmake.in")
     set(project_config_out "${CMAKE_CURRENT_BINARY_DIR}/libigl-config.cmake")
     set(config_targets_base "LibiglConfigTargets")
-    set(version_config_file "${CMAKE_CURRENT_BINARY_DIR}/LibiglConfigVersion.cmake")
-    set(export_dest_dir "${CMAKE_INSTALL_LIBDIR}/cmake/igl")
+    set(version_config_file "${CMAKE_CURRENT_BINARY_DIR}/libigl-config-version.cmake")
+    set(export_dest_dir "${CMAKE_INSTALL_LIBDIR}/cmake/libigl")
 
     # Exported names, e.g. igl::core;igl_copyleft::cgal (see igl_install). Also
     # substituted into the package config to define deprecated aliases.
@@ -198,7 +198,7 @@ if(LIBIGL_INSTALL)
             "${project_config_in}"
             "${project_config_out}"
         INSTALL_DESTINATION
-            ${CMAKE_INSTALL_DATAROOTDIR}/libigl/cmake
+            ${export_dest_dir}
     )
 
     write_basic_package_version_file("${version_config_file}" COMPATIBILITY SameMajorVersion)
