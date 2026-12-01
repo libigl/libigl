@@ -1,7 +1,16 @@
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
-find_dependency(Eigen3)
+# When libigl installed its own Eigen (default, fetched), load that export set
+# instead of searching for an external Eigen3 package that may not exist or may
+# be a different version (see issue #2592).
+if(NOT TARGET Eigen3::Eigen)
+  if(@LIBIGL_INSTALLED_EIGEN@)
+    include("${CMAKE_CURRENT_LIST_DIR}/../eigen/EigenTargets.cmake")
+  else()
+    find_dependency(Eigen3)
+  endif()
+endif()
 find_dependency(Threads)
 if("@LIBIGL_COPYLEFT_CGAL@")
   # Match the configuration in cmake/recipes/external/cgal.cmake
