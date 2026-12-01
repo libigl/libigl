@@ -22,11 +22,10 @@ namespace igl
   /// @param[in] F  #F by 3 list of mesh triangle indices
   /// @param[out] B  n by 3 list of barycentric coordinates, ith row are coordinates of
   ///     ith sampled point in face FI(i)
-  /// @param[in] urbg An instance of UnformRandomBitGenerator (e.g.,
-  ///  `std::minstd_rand(0)`)
-  /// @param[out] FI  n list of indices into F 
-  /// @param[in,out] urbg An instance of UnformRandomBitGenerator.
+  /// @param[out] FI  n list of indices into F
   /// @param[out] X  n by dim list of sample positions.
+  /// @param[in,out] urbg An instance of UnformRandomBitGenerator (e.g.,
+  ///  `std::minstd_rand(0)`).
   template <
     typename DerivedV, 
     typename DerivedF, 
