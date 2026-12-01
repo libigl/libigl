@@ -41,3 +41,10 @@ set_target_properties(Eigen3_Eigen PROPERTIES EXPORT_NAME Eigen)
 install(DIRECTORY ${eigen_SOURCE_DIR}/Eigen DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(TARGETS Eigen3_Eigen EXPORT EigenTargets)
 install(EXPORT EigenTargets DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/eigen NAMESPACE Eigen3::)
+
+# Record that libigl installs its own Eigen export set so the installed
+# libigl-config.cmake can load it instead of relying on an external
+# find_dependency(Eigen3) (see issue #2592). The early return() above when
+# Eigen3::Eigen already exists leaves this property unset, so an external
+# Eigen is still discovered via find_dependency.
+set_property(GLOBAL PROPERTY LIBIGL_INSTALLED_EIGEN ON)

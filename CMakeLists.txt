@@ -194,6 +194,10 @@ if(LIBIGL_INSTALL)
     endforeach()
 
     include(CMakePackageConfigHelpers)
+    # Record whether libigl is shipping its own Eigen export set (set in
+    # cmake/recipes/external/eigen.cmake) so the installed package config can
+    # load it instead of an external find_dependency(Eigen3) (see issue #2592).
+    get_property(LIBIGL_INSTALLED_EIGEN GLOBAL PROPERTY LIBIGL_INSTALLED_EIGEN)
     configure_package_config_file(
             "${project_config_in}"
             "${project_config_out}"
