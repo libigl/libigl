@@ -79,7 +79,7 @@ IGL_INLINE bool _tinyply_tristrips_to_trifaces(
 
   // TODO: it's possible to optimize this , i suppose
   for(size_t i=0; i<el; i++)
-    for(size_t j=0; j<(el_len-2); j++)
+    for(size_t j=0; j+2<el_len; j++)
     {
       if(_map(i,j)>=0 && _map(i,j+1)>=0 && _map(i,j+2)>=0)
         triangles++;
@@ -91,7 +91,7 @@ IGL_INLINE bool _tinyply_tristrips_to_trifaces(
   for(size_t i=0; i<el; i++)
   {
     int flip=0;
-    for(size_t j=0; j<(el_len-2); j++)
+    for(size_t j=0; j+2<el_len; j++)
     {
       if(_map(i,j)>=0 && _map(i,j+1)>=0 && _map(i,j+2)>=0)
       {

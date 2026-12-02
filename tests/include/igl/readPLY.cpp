@@ -218,3 +218,73 @@ TEST_CASE("readPLY: quad_cube.ply", "[igl]")
 
     REQUIRE (headerE.size() == 0);
 }
+TEST_CASE("readPLY: short triangle strip", "[igl]")
+{
+    // A `tristrips` element whose single strip holds only one index. The strip
+    // conversion computes el_len = 1, and the pre-fix loop bound `j < el_len-2`
+    // underflowed (size_t), reading far past the strip buffer. Fixed files must
+    // parse without a crash and yield no faces, since a strip needs at least
+    // three indices to form a triangle.
+    const char *ply_short_strip =
+"ply\n"
+"format ascii 1.0\n"
+"element vertex 3\n"
+"property float x\n"
+"property float y\n"
+"property float z\n"
+"element tristrips 1\n"
+"property list int int vertex_indices\n"
+"end_header\n"
+"0 0 0\n"
+"0 1 0\n"
+"1 0 0\n"
+"1 5\n";
+
+    std::ofstream f("short_strip.ply");
+    f.write(ply_short_strip, strlen(ply_short_strip));
+    f.close();
+
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi F;
+    REQUIRE (igl::readPLY("short_strip.ply", V, F));
+    REQUIRE (V.rows() == 3);
+    REQUIRE (F.rows() == 0);
+}
+
+TEST_CASE("readPLY: triangle strip", "[igl]")
+{
+    // A single four-vertex strip expands into two triangles with flip-flopped
+    // winding; the fix leaves this valid path unchanged.
+    const char *ply_strip =
+"ply\n"
+"format ascii 1.0\n"
+"element vertex 4\n"
+"property float x\n"
+"property float y\n"
+"property float z\n"
+"element tristrips 1\n"
+"property list int int vertex_indices\n"
+"end_header\n"
+"0 0 0\n"
+"1 0 0\n"
+"0 1 0\n"
+"1 1 0\n"
+"4 0 1 2 3\n";
+
+    std::ofstream f("strip.ply");
+    f.write(ply_strip, strlen(ply_strip));
+    f.close();
+
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi F;
+    REQUIRE (igl::readPLY("strip.ply", V, F));
+    REQUIRE (V.rows() == 4);
+    REQUIRE (F.rows() == 2);
+    REQUIRE (F.cols() == 3);
+    REQUIRE (F(0,0) == 0);
+    REQUIRE (F(0,1) == 1);
+    REQUIRE (F(0,2) == 2);
+    REQUIRE (F(1,0) == 1);
+    REQUIRE (F(1,1) == 3);
+    REQUIRE (F(1,2) == 2);
+}
