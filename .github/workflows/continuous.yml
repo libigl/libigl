@@ -157,4 +157,8 @@ jobs:
           cmake --build build -j2
 
       - name: Tests
-        run: cd build; ctest --show-only; ctest --verbose -j2
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64
+          ctest --test-dir build --show-only
+          ctest --test-dir build --verbose -j2
