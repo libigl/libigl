@@ -64,3 +64,11 @@ endif()
 # 6. Unit tests
 file(GLOB SRC_FILES "${libigl_SOURCE_DIR}/tests/include/igl/*.cpp")
 igl_add_test(igl_core ${SRC_FILES})
+if(LIBIGL_BUILD_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_executable(test_direct_delta_mush_allocations "${libigl_SOURCE_DIR}/tests/direct_delta_mush_allocations.cpp")
+    target_link_libraries(test_direct_delta_mush_allocations PRIVATE igl::core)
+    target_link_options(test_direct_delta_mush_allocations PRIVATE
+        -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc)
+    add_test(NAME direct_delta_mush_allocations COMMAND test_direct_delta_mush_allocations)
+    set_tests_properties(direct_delta_mush_allocations PROPERTIES TIMEOUT 30)
+endif()
