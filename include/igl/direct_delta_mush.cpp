@@ -1,6 +1,7 @@
 // This file is part of libigl, a simple C++ geometry processing library.
 //
 // Copyright (C) 2020 Xiangyu Kong <xiangyu.kong@mail.utoronto.ca>
+// Copyright (C) 2026 Alec Jacobson <alecjacobson@gmail.com>
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License
 // v. 2.0. If a copy of the MPL was not distributed with this file, You can
@@ -161,8 +162,8 @@ IGL_INLINE void igl::direct_delta_mush_precomputation(
       D_L(i) = 1 / D_L(i);
     }
   }
-  Eigen::SparseMatrix<Scalar> D_L_inv = D_L.asDiagonal().toDenseMatrix().sparseView();
-  Eigen::SparseMatrix<Scalar> L_bar = L * D_L_inv;
+  // Scale columns directly without allocating a dense #V by #V diagonal.
+  Eigen::SparseMatrix<Scalar> L_bar = L * D_L.asDiagonal();
 
   // Implicitly and iteratively solve for W'
   // w'_{ij} = \sum_{k=1}^{n}{C_{ki} w_{kj}}      where C = (I + kappa L_bar)^{-p}:
