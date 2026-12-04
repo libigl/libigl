@@ -73,10 +73,17 @@ IGL_INLINE bool igl::readMSH(
         XFields = _loader.get_node_fields_names();
         for(size_t i=0;i<_loader.get_node_fields().size();++i)
         {
+            const int n_comp = _loader.get_node_fields_components()[i];
+            if(n_comp <= 0)
+            {
+                std::cerr<<"readMSH: node field \""<<XFields[i]
+                         <<"\" declares "<<n_comp<<" components"<<std::endl;
+                return false;
+            }
             Eigen::Map< const Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > 
                 field_map( _loader.get_node_fields()[i].data(), 
-                        _loader.get_node_fields()[i].size()/_loader.get_node_fields_components()[i], 
-                        _loader.get_node_fields_components()[i] );
+                        _loader.get_node_fields()[i].size()/n_comp,
+                        n_comp );
             XF[i] = field_map;
         }
 
@@ -107,6 +114,30 @@ IGL_INLINE bool igl::readMSH(
         Tet.resize(n_tet_el,4);
         TriTag.resize(n_tri_el);
         TetTag.resize(n_tet_el);
+
+        // Per-element fields are sized from the element count that was known
+        // when their $ElementData block was parsed, so a block that precedes
+        // part of the element list ends up shorter than the element count that
+        // indexes it below.
+        const size_t n_el = _loader.get_elements_lengths().size();
+        for(size_t i=0;i<_loader.get_element_fields().size();++i)
+        {
+            const int n_comp = _loader.get_element_fields_components()[i];
+            if(n_comp <= 0)
+            {
+                std::cerr<<"readMSH: element field \""<<_loader.get_element_fields_names()[i]
+                         <<"\" declares "<<n_comp<<" components"<<std::endl;
+                return false;
+            }
+            if(_loader.get_element_fields()[i].size() < n_el*static_cast<size_t>(n_comp))
+            {
+                std::cerr<<"readMSH: element field \""<<_loader.get_element_fields_names()[i]
+                         <<"\" covers "<<_loader.get_element_fields()[i].size()/n_comp
+                         <<" of "<<n_el<<" elements"<<std::endl;
+                return false;
+            }
+        }
+
         size_t el_start = 0;
         TriF.resize(_loader.get_element_fields().size());
         TetF.resize(_loader.get_element_fields().size());
@@ -132,8 +163,11 @@ IGL_INLINE bool igl::readMSH(
                 TriTag(i_tri) = _loader.get_elements_tags()[1][i];
 
                 for(size_t j=0;j<_loader.get_element_fields().size();++j)
-                    for(size_t k=0;k<_loader.get_element_fields_components()[j];++k)
-                        TriF[j](i_tri,k) = _loader.get_element_fields()[j][_loader.get_element_fields_components()[j]*i+k];
+                {
+                    const size_t n_comp = _loader.get_element_fields_components()[j];
+                    for(size_t k=0;k<n_comp;++k)
+                        TriF[j](i_tri,k) = _loader.get_element_fields()[j][n_comp*i+k];
+                }
 
                 ++i_tri;
             } else if(_loader.get_elements_types()[i]==MshLoader::ELEMENT_TET ) {
@@ -147,8 +181,11 @@ IGL_INLINE bool igl::readMSH(
                 TetTag(i_tet) = _loader.get_elements_tags()[USETAG][i];
 
                 for(size_t j=0;j<_loader.get_element_fields().size();++j)
-                    for(size_t k=0;k<_loader.get_element_fields_components()[j];++k)
-                        TetF[j](i_tet,k) = _loader.get_element_fields()[j][_loader.get_element_fields_components()[j]*i+k];
+                {
+                    const size_t n_comp = _loader.get_element_fields_components()[j];
+                    for(size_t k=0;k<n_comp;++k)
+                        TetF[j](i_tet,k) = _loader.get_element_fields()[j][n_comp*i+k];
+                }
                 
                 ++i_tet;
             } else {
