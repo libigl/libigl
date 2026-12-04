@@ -46,14 +46,20 @@ namespace predicates
   /// with respect to the given coordinates).
   ///
   /// Link against igl::predicates with its double-precision backend. Correctness
-  /// assumes round-to-nearest with gradual underflow, without reassociation or
-  /// contraction. Exact refinement rescales positions and the direction by
+  /// assumes round-to-nearest with gradual underflow, without reassociation.
+  /// Exact refinement rescales positions and the direction by
   /// separate positive powers of two. It throws std::range_error if an exponent
   /// span cannot fit safely. A sufficient range for both ray predicates is:
   /// after rescaling, every nonzero component's lowest set bit is at least
   /// 2^-166 and its magnitude is less than 2^151. Float inputs promote exactly
   /// to double. No expansion is retained between calls.
   ///
+  /// Header-only implementations reject fast-math/finite-math-only builds.
+  /// Multiply-add contraction is supported by the C++ filters; the separately
+  /// compiled expansion backend disables it. Linking igl::predicates does not
+  /// change consumer floating-point options. Static-library consumers may use
+  /// their own options, but must preserve round-to-nearest and gradual underflow at
+  /// runtime (including avoiding process-wide flush-to-zero startup modes).
   /// @param[in] source  3-vector origin of ray
   /// @param[in] dir     3-vector direction of ray
   /// @param[in] A       3-vector first triangle corner
