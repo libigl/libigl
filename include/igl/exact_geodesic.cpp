@@ -2365,10 +2365,12 @@ inline void GeodesicAlgorithmExact::propagate(std::vector<SurfacePoint>& sources
 											 candidates,
 											 num_propagated,
 											 min_interval);
-
-				update_list_and_queue(interval_list(next_edge),
-									  candidates,
-									  num_propagated);
+				if(num_propagated > 0)
+				{
+					update_list_and_queue(interval_list(next_edge),
+										  candidates,
+										  num_propagated);
+				}
 			}
 
 			if(propagate_to_right)
@@ -2400,10 +2402,12 @@ inline void GeodesicAlgorithmExact::propagate(std::vector<SurfacePoint>& sources
 												 candidates,
 												 num_propagated,
 												 min_interval);
-
-					update_list_and_queue(interval_list(next_edge),
-									      candidates,
-										  num_propagated);
+					if(num_propagated > 0)
+					{
+						update_list_and_queue(interval_list(next_edge),
+											  candidates,
+											  num_propagated);
+					}
 				}
 			}
 		}
@@ -2817,10 +2821,17 @@ inline void GeodesicAlgorithmExact::construct_propagated_intervals(bool invert,
 																	unsigned& num_candidates,
 																	interval_pointer source_interval)	//up to two candidates
 {
+	assert(num_candidates > 0 && num_candidates <= 2);
+
+	if(num_candidates == 0)
+	{
+		return;
+	}
+
 	double edge_length = edge->length();
 	double local_epsilon = SMALLEST_INTERVAL_RATIO * edge_length;
 
-		//kill very small intervals in order to avoid precision problems
+	//kill very small intervals in order to avoid precision problems
 	if(num_candidates == 2)
 	{
 		double start = std::min(candidates->start(), (candidates+1)->start());
@@ -2871,7 +2882,20 @@ inline void GeodesicAlgorithmExact::construct_propagated_intervals(bool invert,
 		second->stop() = edge_length;
 	}
 
-		//invert intervals if necessary; fill missing data and set pointers correctly
+	//discard isolated intervals that are too small
+	if(num_candidates == 1 && invert)
+	{
+		const double inverted_start = edge_length - candidates->stop();
+		const double inverted_stop = edge_length - candidates->start();
+
+		if(candidates->start() < candidates->stop() && inverted_start == inverted_stop)
+		{
+			num_candidates = 0;
+			return;
+		}
+	}
+
+	//invert intervals if necessary; fill missing data and set pointers correctly
 	Interval::DirectionType direction = edge->adjacent_faces()[0]->id() == face->id() ?
 										Interval::FROM_FACE_0 :
 										Interval::FROM_FACE_1;
