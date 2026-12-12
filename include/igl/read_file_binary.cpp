@@ -15,6 +15,15 @@ IGL_INLINE void igl::read_file_binary(
   FILE *fp,
   std::vector<std::uint8_t> &fileBufferBytes) 
 {
+  // This function owns fp, so close it on every exit including the throwing
+  // ones; callers rely on the documented side effect and must not close fp
+  // themselves.
+  struct Closer
+  {
+    FILE * fp;
+    ~Closer() { fclose(fp); }
+  } closer{fp};
+
   if (!ferror(fp)) 
   {
     fseek(fp, 0, SEEK_END);
@@ -23,7 +32,6 @@ IGL_INLINE void igl::read_file_binary(
     fileBufferBytes.resize(sizeBytes);
     if(fread((char*)fileBufferBytes.data(), 1, sizeBytes, fp) == sizeBytes) 
     {
-      fclose(fp);
       return;
     }
   }

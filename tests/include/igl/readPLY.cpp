@@ -1,5 +1,6 @@
 #include <test_common.h>
 #include <igl/readPLY.h>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -244,6 +245,32 @@ TEST_CASE("readPLY: quad_cube.ply", "[igl]")
 
     REQUIRE (headerE.size() == 0);
 }
+
+TEST_CASE("readPLY: malformed header given as FILE*", "[igl]")
+{
+    // A `property` line ahead of any `element` line makes the tinyply header
+    // parser throw, by which point igl::read_file_binary has already closed
+    // fp. The FILE* overload closed fp a second time on that path.
+    const char *ply_bad_header =
+"ply\n"
+"format ascii 1.0\n"
+"property float x\n"
+"end_header\n";
+
+    std::ofstream f("bad_header.ply");
+    f.write(ply_bad_header, strlen(ply_bad_header));
+    f.close();
+
+    FILE *fp = fopen("bad_header.ply", "rb");
+    REQUIRE (fp != nullptr);
+
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi F;
+    REQUIRE (igl::readPLY(fp, V, F) == false);
+    REQUIRE (V.rows() == 0);
+    REQUIRE (F.rows() == 0);
+}
+
 TEST_CASE("readPLY: short triangle strip", "[igl]")
 {
     // A `tristrips` element whose single strip holds only one index. The strip
