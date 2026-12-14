@@ -173,7 +173,8 @@ IGL_INLINE bool readPLY(
   try
   {
     std::vector<std::uint8_t> fileBufferBytes;
-    // read_file_binary will call fclose
+    // read_file_binary will call fclose, so fp must not be closed again when
+    // the parse below throws
     read_file_binary(fp,fileBufferBytes);
     FileMemoryStream stream((char*)fileBufferBytes.data(), fileBufferBytes.size());
     return readPLY(stream,V,F,E,N,UV,VD,Vheader,FD,Fheader,ED,Eheader,comments);
@@ -182,7 +183,6 @@ IGL_INLINE bool readPLY(
   {
     std::cerr << "ReadPLY error: " << e.what() << std::endl;
   }
-  fclose(fp);
   return false;
 }
 
