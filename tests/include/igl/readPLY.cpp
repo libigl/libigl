@@ -314,3 +314,71 @@ TEST_CASE("readPLY: triangle strip", "[igl]")
     REQUIRE (F(1,1) == 3);
     REQUIRE (F(1,2) == 2);
 }
+
+TEST_CASE("readPLY: empty face data list", "[igl]")
+{
+    // `extra` is a list property that is empty on every face, so tinyply
+    // allocates nothing for it. The face data conversion still asked for
+    // faces->count * 1 int32s out of that empty block and handed the
+    // out-of-bounds bytes back in FD.
+    std::istringstream ply_stream(
+"ply\n"
+"format ascii 1.0\n"
+"element vertex 3\n"
+"property float x\n"
+"property float y\n"
+"property float z\n"
+"element face 1\n"
+"property list uchar int vertex_indices\n"
+"property list uchar int extra\n"
+"end_header\n"
+"0 0 0\n"
+"1 0 0\n"
+"0 1 0\n"
+"3 0 1 2 0\n");
+
+    Eigen::MatrixXd V,N,UV,VD,FD,ED;
+    Eigen::MatrixXi F,E;
+    std::vector<std::string> Vheader,Fheader,Eheader,comments;
+    REQUIRE (igl::readPLY(ply_stream,V,F,E,N,UV,VD,Vheader,
+      FD,Fheader,ED,Eheader,comments));
+
+    REQUIRE (V.rows() == 3);
+    REQUIRE (V.cols() == 3);
+    Eigen::MatrixXi expected_F(1,3);
+    expected_F << 0,1,2;
+    test_common::assert_eq(F,expected_F);
+
+    // the header is still reported, but nothing was stored for it
+    REQUIRE (Fheader.size() == 1);
+    REQUIRE (Fheader[0] == "extra");
+    REQUIRE (FD.size() == 0);
+}
+
+TEST_CASE("readPLY: vertex element without coordinates", "[igl]")
+{
+    // Without x/y/z the x/y/z request fails and `vertices` stays null, while
+    // `_vertex_header` is non-empty because `confidence` is not a standard
+    // name. The vertex data conversion used to size VD from `vertices->count`.
+    std::istringstream ply_stream(
+"ply\n"
+"format ascii 1.0\n"
+"element vertex 2\n"
+"property float confidence\n"
+"end_header\n"
+"0.25\n"
+"0.5\n");
+
+    Eigen::MatrixXd V,N,UV,VD,FD,ED;
+    Eigen::MatrixXi F,E;
+    std::vector<std::string> Vheader,Fheader,Eheader,comments;
+    REQUIRE (igl::readPLY(ply_stream,V,F,E,N,UV,VD,Vheader,
+      FD,Fheader,ED,Eheader,comments));
+
+    REQUIRE (V.size() == 0);
+    REQUIRE (Vheader.size() == 1);
+    REQUIRE (Vheader[0] == "confidence");
+    Eigen::MatrixXd expected_VD(2,1);
+    expected_VD << 0.25, 0.5;
+    test_common::assert_eq(VD,expected_VD);
+}
