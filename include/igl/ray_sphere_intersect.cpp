@@ -31,22 +31,26 @@ IGL_INLINE int igl::ray_sphere_intersect(
   //Find discriminant
   double disc = b * b - 4 * a * c;
     
-  // if discriminant is negative there are no real roots, so return 
-  // false as ray misses sphere
-  if (disc < 0)
+  // if ray direction is zero or discriminant is negative there are no real roots
+  if (a == 0.0 || disc < 0.0)
   {
     return 0;
   }
+  if (disc == 0.0)
+  {
+    t0 = -b / (2.0 * a);
+    return 1;
+  }
 
-  // compute q as described above
+  // Citardauq formula: add terms of matching sign to avoid cancellation and q == 0 when c == 0
   double distSqrt = sqrt(disc);
   double q;
-  if (b < 0)
-  {
-    q = (-b - distSqrt)/2.0;
-  } else
+  if (b < 0.0)
   {
     q = (-b + distSqrt)/2.0;
+  } else
+  {
+    q = (-b - distSqrt)/2.0;
   }
 
   // compute t0 and t1
