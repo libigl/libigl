@@ -405,48 +405,40 @@ IGL_INLINE void igl::slim_update_weights_and_closest_rotations_with_jacobians(co
         {
           double s1_g = 2 * (s1 - pow(s1, -3));
           double s2_g = 2 * (s2 - pow(s2, -3));
-          // Limit is 4 if s==1 according to Equation (32) in Rabinovich et al.
-          // [2017]
-          m_sing_new << 
-            (s1==1?4:sqrt(s1_g / (2 * (s1 - 1)))), 
-            (s2==1?4:sqrt(s2_g / (2 * (s2 - 1))));
+          m_sing_new <<
+            (std::abs(s1 - 1) < eps ? 2.0 : sqrt(s1_g / (2 * (s1 - 1)))),
+            (std::abs(s2 - 1) < eps ? 2.0 : sqrt(s2_g / (2 * (s2 - 1))));
           break;
         }
         case igl::MappingEnergyType::LOG_ARAP:
         {
           double s1_g = 2 * (log(s1) / s1);
           double s2_g = 2 * (log(s2) / s2);
-          m_sing_new << sqrt(s1_g / (2 * (s1 - 1))), sqrt(s2_g / (2 * (s2 - 1)));
+          m_sing_new <<
+            (std::abs(s1 - 1) < eps ? 1.0 : sqrt(s1_g / (2 * (s1 - 1)))),
+            (std::abs(s2 - 1) < eps ? 1.0 : sqrt(s2_g / (2 * (s2 - 1))));
           break;
         }
         case igl::MappingEnergyType::CONFORMAL:
+        case igl::MappingEnergyType::EXP_CONFORMAL:
         {
           double s1_g = 1 / (2 * s2) - s2 / (2 * pow(s1, 2));
           double s2_g = 1 / (2 * s1) - s1 / (2 * pow(s2, 2));
 
           double geo_avg = sqrt(s1 * s2);
-          double s1_min = geo_avg;
-          double s2_min = geo_avg;
+          double w1 = (std::abs(s1 - geo_avg) < eps) ? (1.0 / geo_avg) : sqrt(s1_g / (2 * (s1 - geo_avg)));
+          double w2 = (std::abs(s2 - geo_avg) < eps) ? (1.0 / geo_avg) : sqrt(s2_g / (2 * (s2 - geo_avg)));
+          if (slim_energy == igl::MappingEnergyType::EXP_CONFORMAL)
+          {
+            double in_exp = exp_f * ((pow(s1, 2) + pow(s2, 2)) / (2 * s1 * s2));
+            double exp_scale = sqrt(exp(in_exp) * exp_f);
+            w1 *= exp_scale;
+            w2 *= exp_scale;
+          }
+          m_sing_new << w1, w2;
 
-          m_sing_new << sqrt(s1_g / (2 * (s1 - s1_min))), sqrt(s2_g / (2 * (s2 - s2_min)));
-
-          // change local step
-          closest_sing_vec << s1_min, s2_min;
+          closest_sing_vec << geo_avg, geo_avg;
           ri = ui * closest_sing_vec.asDiagonal() * vi.transpose();
-          break;
-        }
-        case igl::MappingEnergyType::EXP_CONFORMAL:
-        {
-          double s1_g = 2 * (s1 - pow(s1, -3));
-          double s2_g = 2 * (s2 - pow(s2, -3));
-
-          double in_exp = exp_f * ((pow(s1, 2) + pow(s2, 2)) / (2 * s1 * s2));
-          double exp_thing = exp(in_exp);
-
-          s1_g *= exp_thing * exp_f;
-          s2_g *= exp_thing * exp_f;
-
-          m_sing_new << sqrt(s1_g / (2 * (s1 - 1))), sqrt(s2_g / (2 * (s2 - 1)));
           break;
         }
         case igl::MappingEnergyType::EXP_SYMMETRIC_DIRICHLET:
@@ -456,18 +448,18 @@ IGL_INLINE void igl::slim_update_weights_and_closest_rotations_with_jacobians(co
 
           double in_exp = exp_f * (pow(s1, 2) + pow(s1, -2) + pow(s2, 2) + pow(s2, -2));
           double exp_thing = exp(in_exp);
+          double lim = 2.0 * sqrt(exp_thing * exp_f);
 
           s1_g *= exp_thing * exp_f;
           s2_g *= exp_thing * exp_f;
 
-          m_sing_new << sqrt(s1_g / (2 * (s1 - 1))), sqrt(s2_g / (2 * (s2 - 1)));
+          m_sing_new <<
+            (std::abs(s1 - 1) < eps ? lim : sqrt(s1_g / (2 * (s1 - 1)))),
+            (std::abs(s2 - 1) < eps ? lim : sqrt(s2_g / (2 * (s2 - 1))));
           break;
         }
         default: assert(false);
       }
-
-      if (std::abs(s1 - 1) < eps) m_sing_new(0) = 1;
-      if (std::abs(s2 - 1) < eps) m_sing_new(1) = 1;
       mat_W = ui * m_sing_new.asDiagonal() * ui.transpose();
 
       W.row(i) = Eigen::Map<Eigen::Matrix<double, 1, 4, Eigen::RowMajor>>(mat_W.data());
@@ -553,8 +545,11 @@ IGL_INLINE void igl::slim_update_weights_and_closest_rotations_with_jacobians(co
           double s2_min = closest_s;
           double s3_min = closest_s;
 
-          m_sing_new << sqrt(s1_g / (2 * (s1 - s1_min))), sqrt(s2_g / (2 * (s2 - s2_min))), sqrt(
-              s3_g / (2 * (s3 - s3_min)));
+          const double lim3 = sqrt(2.0 / 9.0) * pow(s1 * s2 * s3, -1.0 / 3.0);
+          m_sing_new <<
+            (std::abs(s1 - s1_min) < eps ? lim3 : sqrt(s1_g / (2 * (s1 - s1_min)))),
+            (std::abs(s2 - s2_min) < eps ? lim3 : sqrt(s2_g / (2 * (s2 - s2_min)))),
+            (std::abs(s3 - s3_min) < eps ? lim3 : sqrt(s3_g / (2 * (s3 - s3_min))));
 
           // change local step
           closest_sing_vec << s1_min, s2_min, s3_min;
@@ -580,12 +575,15 @@ IGL_INLINE void igl::slim_update_weights_and_closest_rotations_with_jacobians(co
           double s2_min = closest_s;
           double s3_min = closest_s;
 
+          const double lim3_exp = sqrt(2.0 / 9.0) * pow(s1 * s2 * s3, -1.0 / 3.0) * sqrt(exp_thing * exp_f);
           s1_g *= exp_thing * exp_f;
           s2_g *= exp_thing * exp_f;
           s3_g *= exp_thing * exp_f;
 
-          m_sing_new << sqrt(s1_g / (2 * (s1 - s1_min))), sqrt(s2_g / (2 * (s2 - s2_min))), sqrt(
-              s3_g / (2 * (s3 - s3_min)));
+          m_sing_new <<
+            (std::abs(s1 - s1_min) < eps ? lim3_exp : sqrt(s1_g / (2 * (s1 - s1_min)))),
+            (std::abs(s2 - s2_min) < eps ? lim3_exp : sqrt(s2_g / (2 * (s2 - s2_min)))),
+            (std::abs(s3 - s3_min) < eps ? lim3_exp : sqrt(s3_g / (2 * (s3 - s3_min))));
 
           // change local step
           closest_sing_vec << s1_min, s2_min, s3_min;
@@ -594,9 +592,13 @@ IGL_INLINE void igl::slim_update_weights_and_closest_rotations_with_jacobians(co
         }
         default: assert(false);
       }
-      if (std::abs(s1 - 1) < eps) m_sing_new(0) = 1;
-      if (std::abs(s2 - 1) < eps) m_sing_new(1) = 1;
-      if (std::abs(s3 - 1) < eps) m_sing_new(2) = 1;
+      if (slim_energy != igl::MappingEnergyType::CONFORMAL &&
+          slim_energy != igl::MappingEnergyType::EXP_CONFORMAL)
+      {
+        if (std::abs(s1 - 1) < eps && !std::isfinite(m_sing_new(0))) m_sing_new(0) = 1;
+        if (std::abs(s2 - 1) < eps && !std::isfinite(m_sing_new(1))) m_sing_new(1) = 1;
+        if (std::abs(s3 - 1) < eps && !std::isfinite(m_sing_new(2))) m_sing_new(2) = 1;
+      }
       RMat3 mat_W;
       mat_W = ui * m_sing_new.asDiagonal() * ui.transpose();
 
