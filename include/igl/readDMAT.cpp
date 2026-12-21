@@ -112,18 +112,36 @@ IGL_INLINE bool igl::readDMAT(const std::string file_name,
   head_success = readDMAT_read_header(fp,num_rows,num_cols);
   if(head_success == 0)
   {
-    assert(W.size() == 0);
+    if(!empty)
+    {
+      // Only a file whose ascii header reads "0 0" may carry a binary
+      // section (see readDMAT.h), so the matrix read above would be thrown
+      // away by the resize below.
+      fprintf(stderr,
+        "IOError: readDMAT() binary header after non-empty ascii matrix\n");
+      fclose(fp);
+      return false;
+    }
     // Resize for output
     W.resize(num_rows,num_cols);
-    std::unique_ptr<double[]> Wraw(new double[num_rows*num_cols]);
-    fread(Wraw.get(), sizeof(double), num_cols*num_rows, fp);
+    const size_t num_entries = (size_t)num_rows*(size_t)num_cols;
+    std::unique_ptr<double[]> Wraw(new double[num_entries]);
+    if(fread(Wraw.get(), sizeof(double), num_entries, fp) != num_entries)
+    {
+      fprintf(stderr,
+        "IOError: readDMAT() binary section is shorter than %d x %d\n",
+        num_rows,num_cols);
+      fclose(fp);
+      return false;
+    }
     // Loop over columns slowly
+    size_t k = 0;
     for(int j = 0;j < num_cols;j++)
     {
       // loop over rows (down columns) quickly
       for(int i = 0;i < num_rows;i++)
       {
-        W(i,j) = Wraw[j*num_rows+i];
+        W(i,j) = Wraw[k++];
       }
     }
   }else
@@ -153,7 +171,7 @@ IGL_INLINE bool igl::readDMAT(
     return false;
   }
   int num_rows,num_cols;
-  bool head_success = readDMAT_read_header(fp,num_rows,num_cols);
+  int head_success = readDMAT_read_header(fp,num_rows,num_cols);
   if(head_success != 0)
   {
     if(head_success == 1)
@@ -165,8 +183,10 @@ IGL_INLINE bool igl::readDMAT(
     return false;
   }
 
-  // Resize for output
-  W.resize(num_rows,typename std::vector<Scalar>(num_cols));
+  // Resize for output. assign() rather than resize() so that every row ends
+  // up num_cols wide even if W came in with rows of a different width.
+  const bool empty = num_rows == 0 || num_cols == 0;
+  W.assign(num_rows,typename std::vector<Scalar>(num_cols));
 
   // Loop over columns slowly
   for(int j = 0;j < num_cols;j++)
@@ -192,18 +212,36 @@ IGL_INLINE bool igl::readDMAT(
   head_success = readDMAT_read_header(fp,num_rows,num_cols);
   if(head_success == 0)
   {
-    assert(W.size() == 0);
+    if(!empty)
+    {
+      // Only a file whose ascii header reads "0 0" may carry a binary
+      // section (see readDMAT.h), so the matrix read above would be thrown
+      // away by the assign below.
+      fprintf(stderr,
+        "IOError: readDMAT() binary header after non-empty ascii matrix\n");
+      fclose(fp);
+      return false;
+    }
     // Resize for output
-    W.resize(num_rows,typename std::vector<Scalar>(num_cols));
-    std::unique_ptr<double[]> Wraw(new double[num_rows*num_cols]);
-    fread(Wraw.get(), sizeof(double), num_cols*num_rows, fp);
+    W.assign(num_rows,typename std::vector<Scalar>(num_cols));
+    const size_t num_entries = (size_t)num_rows*(size_t)num_cols;
+    std::unique_ptr<double[]> Wraw(new double[num_entries]);
+    if(fread(Wraw.get(), sizeof(double), num_entries, fp) != num_entries)
+    {
+      fprintf(stderr,
+        "IOError: readDMAT() binary section is shorter than %d x %d\n",
+        num_rows,num_cols);
+      fclose(fp);
+      return false;
+    }
     // Loop over columns slowly
+    size_t k = 0;
     for(int j = 0;j < num_cols;j++)
     {
       // loop over rows (down columns) quickly
       for(int i = 0;i < num_rows;i++)
       {
-        W[i][j] = Wraw[j*num_rows+i];
+        W[i][j] = Wraw[k++];
       }
     }
   }
