@@ -15,6 +15,26 @@
 #include "max_size.h"
 #include "min_size.h"
 
+namespace igl
+{
+  namespace list_to_matrix_detail
+  {
+    // Eigen::PlainObjectBase::resize only ever changes the dynamic dimensions.
+    // A fixed dimension bigger than the one asked for leaves M reporting its
+    // compile-time shape while only rows*cols coefficients were allocated, so
+    // the shape has to be rejected before the resize rather than after it.
+    template <typename Derived>
+    bool shape_fits(const int rows, const int cols)
+    {
+      return
+        (Derived::RowsAtCompileTime == Eigen::Dynamic ||
+          rows >= Derived::RowsAtCompileTime) &&
+        (Derived::ColsAtCompileTime == Eigen::Dynamic ||
+          cols >= Derived::ColsAtCompileTime);
+    }
+  }
+}
+
 template <typename T, typename Derived>
 IGL_INLINE bool igl::list_to_matrix(const std::vector<std::vector<T > > & V,Eigen::PlainObjectBase<Derived>& M)
 {
@@ -36,6 +56,10 @@ IGL_INLINE bool igl::list_to_matrix(const std::vector<std::vector<T > > & V,Eige
     return false;
   }
   assert(n != -1);
+  if(!igl::list_to_matrix_detail::shape_fits<Derived>(m,n))
+  {
+    return false;
+  }
   // Resize output
   M.resize(m,n);
 
@@ -69,6 +93,10 @@ IGL_INLINE bool igl::list_to_matrix(const std::vector<std::array<T, N> > & V,Eig
   // number of columns
   int n = static_cast<int>(N);
   assert(n != -1);
+  if(!igl::list_to_matrix_detail::shape_fits<Derived>(m,n))
+  {
+    return false;
+  }
   // Resize output
   M.resize(m,n);
 
@@ -93,6 +121,10 @@ IGL_INLINE bool igl::list_to_matrix(
   Eigen::PlainObjectBase<Derived>& M)
 {
   const int m = V.size();
+  if(!igl::list_to_matrix_detail::shape_fits<Derived>(m,n))
+  {
+    return false;
+  }
   M.resize(m,n);
   for(int i = 0;i<m;i++)
   {
@@ -138,9 +170,17 @@ IGL_INLINE bool igl::list_to_matrix(const std::vector<T > & V,Eigen::PlainObject
   // Resize output
   if(Derived::RowsAtCompileTime == 1)
   {
+    if(!igl::list_to_matrix_detail::shape_fits<Derived>(1,m))
+    {
+      return false;
+    }
     M.resize(1,m);
   }else
   {
+    if(!igl::list_to_matrix_detail::shape_fits<Derived>(m,1))
+    {
+      return false;
+    }
     M.resize(m,1);
   }
 

@@ -49,3 +49,22 @@ TEST_CASE("ListToMatrixTest: matrix", "[igl]")
 
 	test_common::run_test_cases(params, test_case);
 }
+
+TEST_CASE("ListToMatrixTest: fixed-size columns", "[igl]")
+{
+  // Rows narrower than a fixed column count cannot be represented: Eigen would
+  // keep reporting three columns over a two-column allocation.
+  const std::vector<std::vector<int> > narrow = {{1,2},{3,4},{5,6}};
+  Eigen::Matrix<int,Eigen::Dynamic,3> F;
+  REQUIRE_FALSE(igl::list_to_matrix(narrow,F));
+  // Wider rows are fine, Eigen allocates rows*cols and the leading columns are
+  // the ones the matrix exposes.
+  const std::vector<std::vector<double> > wide =
+    {{0,0,0,1},{1,0,0,1},{0,1,0,1}};
+  Eigen::Matrix<double,Eigen::Dynamic,3> V;
+  REQUIRE(igl::list_to_matrix(wide,V));
+  REQUIRE(V.rows() == 3);
+  REQUIRE(V(1,0) == 1);
+  REQUIRE(V(2,1) == 1);
+  REQUIRE(V(0,2) == 0);
+}

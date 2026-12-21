@@ -1,5 +1,6 @@
 #include <igl/readOBJ.h>
 #include <test_common.h>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <tuple>
@@ -29,4 +30,13 @@ TEST_CASE("readOBJ: Obj with material", "[igl]")
     REQUIRE (V.size() == 8);
     REQUIRE (F.size() == 6);
     REQUIRE (FM.size() == 2);
+}
+
+TEST_CASE("readOBJ: two-corner face into fixed-size F", "[igl]")
+{
+  const std::string filename = "readOBJ_two-corner-face.obj";
+  std::ofstream(filename) << "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2\nf 2 3\n";
+  Eigen::Matrix<double,Eigen::Dynamic,3> V;
+  Eigen::Matrix<int,Eigen::Dynamic,3> F;
+  REQUIRE_FALSE(igl::readOBJ(filename,V,F));
 }
