@@ -833,6 +833,7 @@ private:
       /// @param[in]  min_t  minimum t value to consider
       /// @param[in]  max_t  maximum t value to consider, 
       ///                    updated recursively to cull BVH tree
+      /// @param[in] box_min_t conservative lower bound used only for box tests
       /// @param[out]  hit  first hit
       /// @return  true if any hit
       template <typename DerivedEle>
@@ -845,6 +846,7 @@ private:
         const RowVectorDIMS & inv_dir_pad,
         const Scalar min_t,
         const Scalar max_t,
+        const Scalar box_min_t,
         igl::Hit<typename DerivedV::Scalar> & hit) const;
 public:
       EIGEN_MAKE_ALIGNED_OPERATOR_NEW

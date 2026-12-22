@@ -7,6 +7,7 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 #include "AABB.h"
 #include "EPS.h"
+#include <cmath>
 #include "barycenter.h"
 #include "colon.h"
 #include "doublearea.h"
@@ -1536,7 +1537,12 @@ igl::AABB<DerivedV,DIM>::intersect_ray(
   RowVectorDIMS inv_dir_pad = inv_dir;
   igl::increment_ulp(inv_dir_pad, 2);
   const Scalar max_t = std::numeric_limits<Scalar>::infinity();
-  return intersect_ray_opt(V, Ele, origin, dir, inv_dir, inv_dir_pad, _min_t, max_t, hit);
+  // ray_box_intersect uses an exclusive lower bound. Move that bound down
+  // once per query so a hit exactly at min_t can reach the primitive test,
+  // even when subnormal arithmetic prevents the box padding from expanding.
+  const Scalar box_min_t = std::nextafter(
+    _min_t,-std::numeric_limits<Scalar>::infinity());
+  return intersect_ray_opt(V, Ele, origin, dir, inv_dir, inv_dir_pad, _min_t, max_t, box_min_t, hit);
 }
 
 
@@ -1660,11 +1666,12 @@ igl::AABB<DerivedV,DIM>::intersect_ray_opt(
   const RowVectorDIMS & inv_dir_pad,
   const Scalar _min_t,
   const Scalar _max_t,
+  const Scalar box_min_t,
   igl::Hit<typename DerivedV::Scalar> & hit) const
 {
   // The lower bound is inclusive; the closest accepted hit tightens max_t.
   const Scalar min_t = _min_t;
-  const Scalar t0 = _min_t;
+  const Scalar t0 = box_min_t;
   // Carry recursive max_t for box intersection test
   // since we're only searching for the first hit, min(t), in this case
   Scalar max_t = _max_t;
@@ -1693,7 +1700,7 @@ igl::AABB<DerivedV,DIM>::intersect_ray_opt(
   // Search the second subtree only up to the closest hit found so far.
   igl::Hit<typename DerivedV::Scalar> left_hit;
   igl::Hit<typename DerivedV::Scalar> right_hit;
-  bool left_ret = m_left->intersect_ray_opt(V,Ele,origin,dir,inv_dir,inv_dir_pad,min_t,max_t,left_hit);
+  bool left_ret = m_left->intersect_ray_opt(V,Ele,origin,dir,inv_dir,inv_dir_pad,min_t,max_t,box_min_t,left_hit);
   if(left_ret && left_hit.t<max_t)
   {
     max_t = left_hit.t;
@@ -1703,7 +1710,7 @@ igl::AABB<DerivedV,DIM>::intersect_ray_opt(
   {
     left_ret = false;
   }
-  bool right_ret = m_right->intersect_ray_opt(V,Ele,origin,dir,inv_dir,inv_dir_pad,min_t,max_t,right_hit);
+  bool right_ret = m_right->intersect_ray_opt(V,Ele,origin,dir,inv_dir,inv_dir_pad,min_t,max_t,box_min_t,right_hit);
   if(right_ret && right_hit.t<max_t)
   {
     max_t = right_hit.t;

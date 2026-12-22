@@ -391,6 +391,23 @@ TEST_CASE("AABB: min_t filters primitive hits inside overlapping boxes", "[igl]"
       if(found) REQUIRE(hit.t == Approx(1.5));
     }
   }
+  SECTION("flat leaf at the inclusive lower bound")
+  {
+    F.conservativeResize(1,3);
+    V.topRows(3) << 0,0,0, 1,0,0, 0,1,0;
+    igl::AABB<Eigen::MatrixXd,3> tree;
+    tree.init(V,F);
+    igl::Hit<double> hit;
+    REQUIRE(tree.intersect_ray(V,F,origin,direction,1.0,hit));
+    REQUIRE(hit.t == Approx(1.0));
+    REQUIRE_FALSE(tree.intersect_ray(V,F,origin,direction,
+      std::nextafter(1.0,std::numeric_limits<double>::infinity()),hit));
+    // Padding by a relative factor cannot expand the smallest subnormal.
+    const double tiny = std::numeric_limits<double>::denorm_min();
+    const Eigen::RowVector3d tiny_origin(0.25,0.25,-tiny);
+    REQUIRE(tree.intersect_ray(V,F,tiny_origin,direction,tiny,hit));
+    REQUIRE(hit.t == tiny);
+  }
   SECTION("later primitive remains reachable")
   {
     igl::AABB<Eigen::MatrixXd,3> tree;
