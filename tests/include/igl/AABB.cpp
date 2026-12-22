@@ -318,11 +318,116 @@ TEST_CASE("AABB: intersect_tet", "[igl]")
   Eigen::VectorXi I;
   Eigen::VectorXd T;
   Eigen::MatrixXd UV;
-  double min_t = std::numeric_limits<double>::infinity();
+  double min_t = 0;
   tree.intersect_ray(V,Ele,origin,dir,min_t,I,T,UV);
   REQUIRE(I(0) == 0);
   REQUIRE(T(0) == Approx(0.8));
   REQUIRE(UV(0) == Approx(0.24));
   REQUIRE(UV(1) == Approx(0.52));
 
+}
+
+TEST_CASE("AABB: intersect_cube_min_t", "[igl]")
+{
+  // Inline mesh of a cube
+  Eigen::MatrixXd V(8,3);
+    V <<
+    0.0,0.0,0.0,
+    0.0,0.0,1.0,
+    0.0,1.0,0.0,
+    0.0,1.0,1.0,
+    1.0,0.0,0.0,
+    1.0,0.0,1.0,
+    1.0,1.0,0.0,
+    1.0,1.0,1.0;
+  Eigen::MatrixXi Ele(12,3);
+    Ele <<
+    0,6,4,
+    0,2,6,
+    0,3,2,
+    0,1,3,
+    2,7,6,
+    2,3,7,
+    4,6,7,
+    4,7,5,
+    0,4,5,
+    0,5,1,
+    1,5,7,
+    1,7,3;
+
+  Eigen::MatrixXd origin(1,3);
+  origin << 0.5,-1,0.5;
+  Eigen::MatrixXd dir(1,3);
+  dir << 0, 1, 0;
+  igl::AABB<Eigen::MatrixXd, 3> tree;
+  tree.init(V, Ele);
+
+  igl::Hit<double> hit, hit_with_min_t, hit_with_big_min_t;
+  bool is_hit = tree.intersect_ray(V, Ele, origin, dir, hit);
+  REQUIRE(is_hit == true);
+
+  bool is_hit_with_small_min_t = tree.intersect_ray(V, Ele, origin, dir, 0.00001, hit_with_min_t);
+  REQUIRE(is_hit_with_small_min_t == true);
+
+  bool is_hit_with_big_min_t = tree.intersect_ray(V, Ele, origin, dir, 100.0, hit_with_big_min_t);
+  REQUIRE(is_hit_with_big_min_t == false);
+}
+
+
+TEST_CASE("AABB: min_t filters primitive hits inside overlapping boxes", "[igl]")
+{
+  Eigen::MatrixXd V(6,3);
+  V << 0,0,0, 2,0,2, 0,2,2,
+       0,0,2, 2,0,4, 0,2,4;
+  Eigen::MatrixXi F(2,3);
+  F << 0,1,2, 3,4,5;
+  const Eigen::RowVector3d origin(0.25,0.25,-1);
+  const Eigen::RowVector3d direction(0,0,1);
+  SECTION("single leaf")
+  {
+    F.conservativeResize(1,3);
+    igl::AABB<Eigen::MatrixXd,3> tree;
+    tree.init(V,F);
+    for(const double lower : {0.0,1.0,1.5,1.500001,1.75,2.0,2.5,3.0})
+    {
+      igl::Hit<double> hit;
+      const bool found = tree.intersect_ray(V,F,origin,direction,lower,hit);
+      REQUIRE(found == (lower <= 1.5));
+      if(found) REQUIRE(hit.t == Approx(1.5));
+    }
+  }
+  SECTION("flat leaf at the inclusive lower bound")
+  {
+    F.conservativeResize(1,3);
+    V.topRows(3) << 0,0,0, 1,0,0, 0,1,0;
+    igl::AABB<Eigen::MatrixXd,3> tree;
+    tree.init(V,F);
+    igl::Hit<double> hit;
+    REQUIRE(tree.intersect_ray(V,F,origin,direction,1.0,hit));
+    REQUIRE(hit.t == Approx(1.0));
+    REQUIRE_FALSE(tree.intersect_ray(V,F,origin,direction,
+      std::nextafter(1.0,std::numeric_limits<double>::infinity()),hit));
+    // Padding by a relative factor cannot expand the smallest subnormal.
+    const double tiny = std::numeric_limits<double>::denorm_min();
+    const Eigen::RowVector3d tiny_origin(0.25,0.25,-tiny);
+    REQUIRE(tree.intersect_ray(V,F,tiny_origin,direction,tiny,hit));
+    REQUIRE(hit.t == tiny);
+  }
+  SECTION("later primitive remains reachable")
+  {
+    igl::AABB<Eigen::MatrixXd,3> tree;
+    tree.init(V,F);
+    for(const double lower : {0.0,1.5,2.0,3.0,3.5,3.500001,4.0})
+    {
+      igl::Hit<double> hit;
+      const bool found = tree.intersect_ray(V,F,origin,direction,lower,hit);
+      REQUIRE(found == (lower <= 3.5));
+      if(found)
+      {
+        REQUIRE(hit.t == Approx(lower <= 1.5 ? 1.5 : 3.5));
+        REQUIRE(hit.t >= lower);
+        REQUIRE(hit.id == (lower <= 1.5 ? 0 : 1));
+      }
+    }
+  }
 }

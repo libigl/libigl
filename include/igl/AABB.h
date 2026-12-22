@@ -673,7 +673,8 @@ public:
         const RowVectorDIMS & dir,
         igl::Hit<typename DerivedV::Scalar> & hit) const;
 
-      /// Intersect a ray with the mesh return first hit farther than `min_t`
+      /// Intersect a ray with the mesh and return the closest hit at t >= min_t.
+      /// Only forward hits (t > 0) are considered by the primitive test.
       ///
       /// @param[in]  V  #V by dim list of vertex positions
       /// @param[in]  Ele  #Ele by dim list of simplex indices
@@ -865,6 +866,9 @@ private:
       /// @param[in]  origin  dim-long ray origin
       /// @param[in]  dir  dim-long ray direction
       /// @param[in]  min_t  minimum t value to consider
+      /// @param[in]  max_t  maximum t value to consider, 
+      ///                    updated recursively to cull BVH tree
+      /// @param[in] box_min_t conservative lower bound used only for box tests
       /// @param[out]  hit  first hit
       /// @return  true if any hit
       template <typename DerivedEle>
@@ -876,6 +880,8 @@ private:
         const RowVectorDIMS & inv_dir,
         const RowVectorDIMS & inv_dir_pad,
         const Scalar min_t,
+        const Scalar max_t,
+        const Scalar box_min_t,
         igl::Hit<typename DerivedV::Scalar> & hit) const;
 public:
       EIGEN_MAKE_ALIGNED_OPERATOR_NEW
