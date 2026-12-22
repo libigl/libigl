@@ -1112,6 +1112,12 @@ namespace igl
         serialization::deserialize(colId,iter);
         T value;
         serialization::deserialize(value,iter);
+        // setFromTriplets only guards the indices with an assert, so an entry
+        // outside the declared shape has to be dropped here
+        if(rowId < 0 || rowId >= rows || colId < 0 || colId >= cols)
+        {
+          continue;
+        }
         triplets.push_back(Eigen::Triplet<T,I>(rowId,colId,value));
       }
       obj.setFromTriplets(triplets.begin(),triplets.end());

@@ -469,6 +469,9 @@ namespace igl
           if(rows > 0 && cols > 0)
           {
             obj.resize(rows,cols);
+            // a body shorter than the declared shape would otherwise leave
+            // the tail of the matrix uninitialised
+            obj.setZero();
   
             const tinyxml2::XMLAttribute* attribute = child->FindAttribute("matrix");
             if(attribute != NULL)
@@ -480,11 +483,13 @@ namespace igl
               std::stringstream mats;
               mats << matTemp;
   
-              int r=0;
+              unsigned int r=0;
               std::string val;
               // for each line
               getline(mats,line);
-              while(getline(mats,line))
+              // the declared shape governs how much is read back, the body is
+              // free to carry more lines than that
+              while(r<rows && getline(mats,line))
               {
                 // get current line
                 std::stringstream liness(line);
@@ -607,6 +612,14 @@ namespace igl
                 getline(liness,val);
                 T value;
                 getAttribute(val.c_str(),value);
+  
+                // setFromTriplets only guards the indices with an assert, so an
+                // entry outside the declared shape has to be dropped here
+                if(row < 0 || (unsigned int)row >= rows ||
+                   col < 0 || (unsigned int)col >= cols)
+                {
+                  continue;
+                }
   
                 triplets.push_back(Eigen::Triplet<T,I>(row,col,value));
   
@@ -904,6 +917,10 @@ namespace igl
 
 #ifdef IGL_STATIC_LIBRARY
 // Explicit template instantiation
+template void igl::xml::serialize_xml<Eigen::MatrixXd>(Eigen::MatrixXd const&, std::string const&, std::string const&, bool, bool);
+template void igl::xml::deserialize_xml<Eigen::MatrixXd>(Eigen::MatrixXd&, std::string const&, std::string const&);
+template void igl::xml::serialize_xml<Eigen::SparseMatrix<double>>(Eigen::SparseMatrix<double> const&, std::string const&, std::string const&, bool, bool);
+template void igl::xml::deserialize_xml<Eigen::SparseMatrix<double>>(Eigen::SparseMatrix<double>&, std::string const&, std::string const&);
 template void igl::xml::serialize_xml<std::vector<float, std::allocator<float> > >(std::vector<float, std::allocator<float> > const&, std::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, bool);
 template void igl::xml::deserialize_xml<std::vector<float, std::allocator<float> > >(std::vector<float, std::allocator<float> >&, std::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::basic_string<char, std::char_traits<char>, std::allocator<char> > const&);
 #endif

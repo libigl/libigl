@@ -19,3 +19,7 @@ target_link_libraries(igl_xml ${IGL_SCOPE}
     igl::core
     tinyxml2::tinyxml2
 )
+
+# 5. Unit tests
+file(GLOB SRC_FILES "${libigl_SOURCE_DIR}/tests/include/igl/xml/*.cpp")
+igl_add_test(igl_xml ${SRC_FILES})
