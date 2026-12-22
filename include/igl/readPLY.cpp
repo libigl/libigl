@@ -22,6 +22,15 @@ IGL_INLINE bool _tinyply_buffer_to_matrix(
   size_t rows,
   size_t cols )
 {
+  // tinyply sizes each buffer from what the file actually held, which for a
+  // list property need not be rows*cols elements. Compare by division so the
+  // bound itself cannot overflow.
+  const size_t available = D.buffer.size_bytes()/sizeof(T);
+  if( rows != 0 && cols > available/rows )
+  {
+    return false;
+  }
+
   Eigen::Map< Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> >
     _map( reinterpret_cast<T *>( D.buffer.get()), rows, cols );
 
@@ -457,38 +466,26 @@ IGL_INLINE bool readPLY(
 
   /// convert vertex data:
   Vheader=_vertex_header;
-  if(_vertex_header.empty())
+  if(_vertex_header.empty() || !tinyply_buffer_to_matrix(
+      *_vertex_data, VD, _vertex_data->count, _vertex_header.size()))
   {
     // Don't do this (see above) VD.resize(0,0);
-  }
-  else
-  {
-    VD.resize(vertices->count,_vertex_header.size());
-    tinyply_buffer_to_matrix(*_vertex_data, VD, vertices->count, _vertex_header.size());
   }
 
   /// convert face data:
   Fheader=_face_header;
-  if(_face_header.empty())
+  if(_face_header.empty() || !tinyply_buffer_to_matrix(
+      *_face_data, FD, _face_data->count, _face_header.size()))
   {
     // Don't do this (see above) FD.resize(0,0);
-  }
-  else
-  {
-    FD.resize(faces->count, _face_header.size());
-    tinyply_buffer_to_matrix(*_face_data, FD, faces->count, _face_header.size());
   }
 
   /// convert edge data:
   Eheader=_edge_header;
-  if(_edge_header.empty())
+  if(_edge_header.empty() || !tinyply_buffer_to_matrix(
+      *_edge_data, ED, _edge_data->count, _edge_header.size()))
   {
     // Don't do this (see above) ED.resize(0,0);
-  }
-  else
-  {
-    ED.resize(_edge_data->count, _edge_header.size());
-    tinyply_buffer_to_matrix(*_edge_data, ED, _edge_data->count, _edge_header.size());
   }
   return true;
 }
