@@ -14,6 +14,11 @@
 
 namespace igl
 {
+  // Fixed row counts must match the input. Fixed column counts in the row-list
+  // overloads select the leading columns; shorter rows are rejected. Vector
+  // lengths must match fixed vector sizes. Shapes exceeding compile-time maximum
+  // dimensions are rejected. An empty input cannot fill a fixed nonempty output.
+
   /// Convert a list (std::vector) of row vectors of the same length to a matrix
   ///
   /// @tparam T  type that can be safely cast to type in Mat via '='

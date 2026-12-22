@@ -39,3 +39,12 @@ TEST_CASE("readOFF: long-comments", "[igl]")
   REQUIRE(F.rows() == 1);
   REQUIRE(F(0,2) == 2);
 }
+
+TEST_CASE("readOFF: zero-valence face into fixed-size F", "[igl]")
+{
+  const std::string filename = "readOFF_zero-valence.off";
+  std::ofstream(filename) << "OFF\n3 2 0\n0 0 0\n1 0 0\n0 1 0\n0\n0\n";
+  Eigen::Matrix<double,Eigen::Dynamic,3> V;
+  Eigen::Matrix<int,Eigen::Dynamic,3> F;
+  REQUIRE_FALSE(igl::readOFF(filename,V,F));
+}

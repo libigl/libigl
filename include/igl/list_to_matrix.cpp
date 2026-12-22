@@ -15,73 +15,84 @@
 #include "max_size.h"
 #include "min_size.h"
 
-template <typename T, typename Derived>
-IGL_INLINE bool igl::list_to_matrix(const std::vector<std::vector<T > > & V,Eigen::PlainObjectBase<Derived>& M)
+namespace igl
 {
-  // number of rows
-  int m = V.size();
+  namespace list_to_matrix_detail
+  {
+    // Resize only to a shape Eigen can represent. Extra input columns may be
+    // omitted explicitly, as when reading homogeneous or colored vertices.
+    template <typename Derived>
+    IGL_INLINE bool resize(
+      const Eigen::Index rows,
+      const Eigen::Index cols,
+      Eigen::PlainObjectBase<Derived> & M,
+      const bool truncate_columns = false)
+    {
+      const Eigen::Index output_cols =
+        Derived::ColsAtCompileTime == Eigen::Dynamic ? cols : Derived::ColsAtCompileTime;
+      if(rows < 0 || cols < 0 ||
+        (Derived::RowsAtCompileTime != Eigen::Dynamic && rows != Derived::RowsAtCompileTime) ||
+        (Derived::ColsAtCompileTime != Eigen::Dynamic &&
+          (truncate_columns ? cols < output_cols : cols != output_cols)) ||
+        (Derived::MaxRowsAtCompileTime != Eigen::Dynamic && rows > Derived::MaxRowsAtCompileTime) ||
+        (Derived::MaxColsAtCompileTime != Eigen::Dynamic && output_cols > Derived::MaxColsAtCompileTime))
+      {
+        return false;
+      }
+      M.resize(rows,output_cols);
+      return true;
+    }
+  }
+}
+
+template <typename T, typename Derived>
+IGL_INLINE bool igl::list_to_matrix(
+  const std::vector<std::vector<T > > & V,
+  Eigen::PlainObjectBase<Derived>& M)
+{
+  const Eigen::Index m = V.size();
   if(m == 0)
   {
-    M.resize(
-            Derived::RowsAtCompileTime>=0?Derived::RowsAtCompileTime:0
-            ,
-            Derived::ColsAtCompileTime>=0?Derived::ColsAtCompileTime:0
-            );
-    return true;
+    return list_to_matrix_detail::resize(
+      0,Derived::ColsAtCompileTime == Eigen::Dynamic ? 0 : Derived::ColsAtCompileTime,M);
   }
-  // number of columns
-  int n = igl::min_size(V);
-  if(n != igl::max_size(V))
+  const Eigen::Index n = igl::min_size(V);
+  if(n != igl::max_size(V) || !list_to_matrix_detail::resize(m,n,M,true))
   {
     return false;
   }
-  assert(n != -1);
-  // Resize output
-  M.resize(m,n);
-
-  // Loop over rows
-  for(int i = 0;i<m;i++)
+  for(Eigen::Index i = 0;i<m;i++)
   {
-    // Loop over cols
-    for(int j = 0;j<n;j++)
+    for(Eigen::Index j = 0;j<M.cols();j++)
     {
       M(i,j) = V[i][j];
     }
   }
-
   return true;
 }
 
 template <typename T, size_t N, typename Derived>
-IGL_INLINE bool igl::list_to_matrix(const std::vector<std::array<T, N> > & V,Eigen::PlainObjectBase<Derived>& M)
+IGL_INLINE bool igl::list_to_matrix(
+  const std::vector<std::array<T, N> > & V,
+  Eigen::PlainObjectBase<Derived>& M)
 {
-  // number of rows
-  int m = V.size();
+  const Eigen::Index m = V.size();
   if(m == 0)
   {
-    M.resize(
-            Derived::RowsAtCompileTime>=0?Derived::RowsAtCompileTime:0
-            ,
-            Derived::ColsAtCompileTime>=0?Derived::ColsAtCompileTime:0
-            );
-    return true;
+    return list_to_matrix_detail::resize(
+      0,Derived::ColsAtCompileTime == Eigen::Dynamic ? 0 : Derived::ColsAtCompileTime,M);
   }
-  // number of columns
-  int n = static_cast<int>(N);
-  assert(n != -1);
-  // Resize output
-  M.resize(m,n);
-
-  // Loop over rows
-  for(int i = 0;i<m;i++)
+  if(!list_to_matrix_detail::resize(m,N,M,true))
   {
-    // Loop over cols
-    for(int j = 0;j<n;j++)
+    return false;
+  }
+  for(Eigen::Index i = 0;i<m;i++)
+  {
+    for(Eigen::Index j = 0;j<M.cols();j++)
     {
       M(i,j) = V[i][j];
     }
   }
-
   return true;
 }
 
@@ -92,64 +103,49 @@ IGL_INLINE bool igl::list_to_matrix(
   const T & padding,
   Eigen::PlainObjectBase<Derived>& M)
 {
-  const int m = V.size();
-  M.resize(m,n);
-  for(int i = 0;i<m;i++)
+  if(n < 0)
   {
-    const auto & row = V[i];
-    if(row.size()>n)
+    return false;
+  }
+  for(const auto & row : V)
+  {
+    if(row.size() > static_cast<size_t>(n))
     {
       return false;
     }
-    int j = 0;
-    for(;j<row.size();j++)
+  }
+  const Eigen::Index m = V.size();
+  if(!list_to_matrix_detail::resize(m,n,M,true))
+  {
+    return false;
+  }
+  for(Eigen::Index i = 0;i<m;i++)
+  {
+    const auto & row = V[i];
+    for(Eigen::Index j = 0;j<M.cols();j++)
     {
-      M(i,j) = row[j];
-    }
-    for(;j<n;j++)
-    {
-      M(i,j) = padding;
+      M(i,j) = j < static_cast<Eigen::Index>(row.size()) ? row[j] : padding;
     }
   }
   return true;
 }
 
 template <typename T, typename Derived>
-IGL_INLINE bool igl::list_to_matrix(const std::vector<T > & V,Eigen::PlainObjectBase<Derived>& M)
+IGL_INLINE bool igl::list_to_matrix(
+  const std::vector<T > & V,
+  Eigen::PlainObjectBase<Derived>& M)
 {
-  // number of rows
-  int m = V.size();
-  if(m == 0)
+  const Eigen::Index m = V.size();
+  const Eigen::Index rows = Derived::RowsAtCompileTime == 1 ? 1 : m;
+  const Eigen::Index cols = Derived::RowsAtCompileTime == 1 ? m : (m == 0 && Derived::ColsAtCompileTime != 1 ? 0 : 1);
+  if(!list_to_matrix_detail::resize(rows,cols,M))
   {
-    //fprintf(stderr,"Error: list_to_matrix() list is empty()\n");
-    //return false;
-    if(Derived::ColsAtCompileTime == 1)
-    {
-      M.resize(0,1);
-    }else if(Derived::RowsAtCompileTime == 1)
-    {
-      M.resize(1,0);
-    }else
-    {
-      M.resize(0,0);
-    }
-    return true;
+    return false;
   }
-  // Resize output
-  if(Derived::RowsAtCompileTime == 1)
-  {
-    M.resize(1,m);
-  }else
-  {
-    M.resize(m,1);
-  }
-
-  // Loop over rows
-  for(int i = 0;i<m;i++)
+  for(Eigen::Index i = 0;i<m;i++)
   {
     M(i) = V[i];
   }
-
   return true;
 }
 
