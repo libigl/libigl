@@ -506,11 +506,11 @@ IGL_INLINE void igl::opengl::ViewerCore::set_rotation_type(
 IGL_INLINE void igl::opengl::ViewerCore::set_rotation_axis_up(
     const Eigen::Vector3f & axis)
 {
-    if(!axis.allFinite() || axis.squaredNorm() == 0)
+    if(!axis.allFinite() || axis.cwiseAbs().maxCoeff() == 0)
     {
         return;
     }
-    rotation_axis_up = axis.normalized();
+    rotation_axis_up = axis.stableNormalized();
     if(rotation_type == ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP)
     {
         snap_to_fixed_up(Eigen::Quaternionf(trackball_angle), rotation_axis_up, trackball_angle);

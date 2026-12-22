@@ -2,6 +2,7 @@
 #include <igl/two_axis_valuator_fixed_up.h>
 #include <igl/snap_to_fixed_up.h>
 #include <igl/PI.h>
+#include <limits>
 
 TEMPLATE_TEST_CASE("two_axis_valuator_fixed_up: legacy and custom axes", "[igl]",float,double)
 {
@@ -16,6 +17,13 @@ TEMPLATE_TEST_CASE("two_axis_valuator_fixed_up: legacy and custom axes", "[igl]"
   igl::two_axis_valuator_fixed_up(400,300,1,down,0,0,30,20,legacy);
   igl::two_axis_valuator_fixed_up(400,300,1,down,0,0,30,20,y,custom);
   REQUIRE(legacy.angularDistance(custom) < Scalar(1e-6));
+  for(const Scalar scale : {std::numeric_limits<Scalar>::min(),std::numeric_limits<Scalar>::max()/Scalar(4)})
+  {
+    const Vector scaled_up = scale*y;
+    igl::two_axis_valuator_fixed_up(400,300,1,down,0,0,30,20,scaled_up,custom);
+    REQUIRE(custom.coeffs().allFinite());
+    REQUIRE(legacy.angularDistance(custom) < Scalar(1e-6));
+  }
   for(const Vector & up : {y,z})
   {
     for(const Quaternion & orientation : {Quaternion::Identity(),down,Quaternion(Eigen::AngleAxis<Scalar>(Scalar(1.2),y))})
@@ -45,6 +53,13 @@ TEMPLATE_TEST_CASE("snap_to_fixed_up: legacy and view-space projection", "[igl]"
   igl::snap_to_fixed_up(q,legacy);
   igl::snap_to_fixed_up(q,y,custom);
   REQUIRE(legacy.angularDistance(custom) < Scalar(1e-6));
+  for(const Scalar scale : {std::numeric_limits<Scalar>::min(),std::numeric_limits<Scalar>::max()/Scalar(4)})
+  {
+    const Vector scaled_up = scale*y;
+    igl::snap_to_fixed_up(q,scaled_up,custom);
+    REQUIRE(custom.coeffs().allFinite());
+    REQUIRE(legacy.angularDistance(custom) < Scalar(1e-6));
+  }
   for(const Vector & up : {Vector(1,0,0),y,Vector(0,0,1)})
   {
     for(const Quaternion & orientation : {Quaternion::Identity(),q})

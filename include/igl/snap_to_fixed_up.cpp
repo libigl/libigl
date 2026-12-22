@@ -25,8 +25,8 @@ IGL_INLINE void igl::snap_to_fixed_up(
   Eigen::Quaternion<Qtype> & s)
 {
   typedef Eigen::Matrix<Qtype,3,1> Vector3Q;
-  assert(axis.allFinite() && axis.squaredNorm() > 0);
-  const Vector3Q up = q.matrix() * axis;
+  assert(axis.allFinite() && axis.cwiseAbs().maxCoeff() > 0);
+  const Vector3Q up = q.matrix() * axis.stableNormalized();
   Vector3Q proj_up(0,up(1),up(2));
   if(proj_up.norm() == 0)
   {
