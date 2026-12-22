@@ -12,6 +12,7 @@
 #include "../quat_to_mat.h"
 #include "../null.h"
 #include "../snap_to_fixed_up.h"
+#include "../two_axis_valuator_fixed_up.h"
 #include "../look_at.h"
 #include "../frustum.h"
 #include "../ortho.h"
@@ -499,8 +500,48 @@ IGL_INLINE void igl::opengl::ViewerCore::set_rotation_type(
   if(rotation_type == ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP &&
     old_rotation_type != ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP)
   {
-    snap_to_fixed_up(Eigen::Quaternionf(trackball_angle),trackball_angle);
+    set_rotation_axis_up(rotation_axis_up);
   }
+}
+
+IGL_INLINE void igl::opengl::ViewerCore::set_rotation_axis_up(
+    const Eigen::Vector3f & axis)
+{
+    if(!axis.allFinite() || axis.cwiseAbs().maxCoeff() == 0)
+    {
+        return;
+    }
+    rotation_axis_up = axis.stableNormalized();
+    if(rotation_type == ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP)
+    {
+        Eigen::Matrix4f camera_view;
+        look_at(camera_eye,camera_center,camera_up,camera_view);
+        Eigen::Quaternionf camera_rotation(camera_view.topLeftCorner<3,3>());
+        camera_rotation.normalize();
+        Eigen::Quaternionf snapped;
+        snap_to_fixed_up(Eigen::Quaternionf(camera_rotation*trackball_angle),rotation_axis_up,snapped);
+        trackball_angle = camera_rotation.conjugate()*snapped;
+        trackball_angle.normalize();
+    }
+}
+
+IGL_INLINE void igl::opengl::ViewerCore::rotate_fixed_up(
+  const int w, const int h, const double speed,
+  const Eigen::Quaternionf & down_quat,
+  const int down_x, const int down_y, const int mouse_x, const int mouse_y)
+{
+  // draw() composes look_at * trackball. Rotate in that camera frame, then
+  // remove the camera rotation before storing the new model rotation.
+  Eigen::Matrix4f camera_view;
+  look_at(camera_eye,camera_center,camera_up,camera_view);
+  Eigen::Quaternionf camera_rotation(camera_view.topLeftCorner<3,3>());
+  camera_rotation.normalize();
+  const Eigen::Quaternionf down_view = camera_rotation*down_quat;
+  Eigen::Quaternionf rotated_view;
+  igl::two_axis_valuator_fixed_up(
+    w,h,speed,down_view,down_x,down_y,mouse_x,mouse_y,rotation_axis_up,rotated_view);
+  trackball_angle = camera_rotation.conjugate()*rotated_view;
+  trackball_angle.normalize();
 }
 
 IGL_INLINE void igl::opengl::ViewerCore::set(unsigned int &property_mask, bool value) const
@@ -543,7 +584,7 @@ IGL_INLINE igl::opengl::ViewerCore::ViewerCore()
   // Default trackball
   trackball_angle = Eigen::Quaternionf::Identity();
   rotation_type = ViewerCore::ROTATION_TYPE_TRACKBALL;
-  set_rotation_type(ViewerCore::ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP);
+  rotation_axis_up << 0, 1, 0;
 
   // Camera parameters
   camera_base_zoom = 1.0f;
@@ -557,6 +598,7 @@ IGL_INLINE igl::opengl::ViewerCore::ViewerCore()
   camera_eye << 0, 0, 5;
   camera_center << 0, 0, 0;
   camera_up << 0, 1, 0;
+  set_rotation_type(ViewerCore::ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP);
 
   depth_test = true;
 

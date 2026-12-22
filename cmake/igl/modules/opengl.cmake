@@ -22,3 +22,7 @@ target_link_libraries(igl_opengl ${IGL_SCOPE}
     # Link against OpenGL::OpenGL if available, or fallback to OpenGL::GL
     $<IF:$<TARGET_EXISTS:OpenGL::OpenGL>,OpenGL::OpenGL,OpenGL::GL>
 )
+
+# 5. Unit tests. ViewerCore camera/rotation tests do not create a GL context.
+file(GLOB SRC_FILES "${libigl_SOURCE_DIR}/tests/include/igl/opengl/*.cpp")
+igl_add_test(igl_opengl ${SRC_FILES})

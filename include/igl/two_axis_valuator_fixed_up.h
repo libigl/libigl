@@ -22,6 +22,8 @@ namespace igl
   /// @param[in] down_quat  rotation at mouse down, i.e. the rotation we're applying the
   ///     trackball motion to (as quaternion). **Note:** Up-vector that is fixed
   ///     is with respect to this rotation.
+  ///     For screen-space dragging, down_quat must include the camera's
+  ///     rotation. ViewerCore::rotate_fixed_up performs this conversion.
   /// @param[in] down_x position of mouse down
   /// @param[in] down_y position of mouse down
   /// @param[in] mouse_x  current x position of mouse
@@ -40,6 +42,17 @@ namespace igl
     const int mouse_x,
     const int mouse_y,
     Eigen::Quaternion<Scalarquat> & quat);
+  /// \overload
+  /// @param[in] axis_up finite nonzero up axis in model space. Horizontal
+  ///   dragging rotates about this axis; vertical dragging uses x in the output frame of down_quat.
+  template <typename Scalardown_quat, typename Scalarquat>
+  IGL_INLINE void two_axis_valuator_fixed_up(
+    const int w, const int h, const double speed,
+    const Eigen::Quaternion<Scalardown_quat> & down_quat,
+    const int down_x, const int down_y, const int mouse_x, const int mouse_y,
+    const Eigen::Matrix<Scalarquat,3,1> & axis_up,
+    Eigen::Quaternion<Scalarquat> & quat);
+
 }
 
 #ifndef IGL_STATIC_LIBRARY

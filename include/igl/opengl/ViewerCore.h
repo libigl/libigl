@@ -128,6 +128,23 @@ public:
   /// @param[in] value  the new rotation type
   IGL_INLINE void set_rotation_type(const RotationType & value);
 
+  /// Set the model-space up axis when rotation_type is
+  /// ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP
+  /// @param[in] axis  the new rotation up axis vector; zero or nonfinite axes are ignored
+  IGL_INLINE void set_rotation_axis_up(const Eigen::Vector3f & axis);
+
+  /// Apply a fixed-up drag to trackball_angle, respecting the current camera.
+  /// @param[in] w,h positive viewport dimensions
+  /// @param[in] speed rotation sensitivity
+  /// @param[in] down_quat model rotation captured at mouse down
+  /// @param[in] down_x,down_y mouse-down position in viewport coordinates
+  /// @param[in] mouse_x,mouse_y current position in viewport coordinates
+  IGL_INLINE void rotate_fixed_up(
+    const int w, const int h, const double speed,
+    const Eigen::Quaternionf & down_quat,
+    const int down_x, const int down_y, const int mouse_x, const int mouse_y);
+
+
   /// Set a ViewerData visualization option for this viewport
   /// @param[in] property_mask  a bit mask of visualization option
   /// @param[in] value  whether to set or unset the property
@@ -180,6 +197,9 @@ public:
 
   /// Type of rotation interaction
   RotationType rotation_type;
+  /// Model-space up axis, used when rotation_type is
+  /// ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP
+  Eigen::Vector3f rotation_axis_up;
   /// View rotation as quaternion
   Eigen::Quaternionf trackball_angle;
 

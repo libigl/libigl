@@ -26,6 +26,14 @@ namespace igl
   IGL_INLINE void snap_to_fixed_up(
     const Eigen::Quaternion<Qtype> & q,
     Eigen::Quaternion<Qtype> & s);
+  /// \overload
+  /// @param[in] axis finite nonzero up axis in model space.
+  template <typename Qtype>
+  IGL_INLINE void snap_to_fixed_up(
+    const Eigen::Quaternion<Qtype> & q,
+    const Eigen::Matrix<Qtype,3,1> & axis,
+    Eigen::Quaternion<Qtype> & s);
+
 }
 
 #ifndef IGL_STATIC_LIBRARY

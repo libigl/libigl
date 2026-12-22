@@ -39,7 +39,6 @@
 #include "../../quat_mult.h"
 #include "../../axis_angle_to_quat.h"
 #include "../../trackball.h"
-#include "../../two_axis_valuator_fixed_up.h"
 #include "../../snap_to_canonical_view_quat.h"
 #include "../../unproject.h"
 #include "../../serialize.h"
@@ -813,15 +812,14 @@ namespace glfw
                 core().trackball_angle);
               break;
             case ViewerCore::ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP:
-              igl::two_axis_valuator_fixed_up(
+              core().rotate_fixed_up(
                 core().viewport(2),core().viewport(3),
                 2.0,
                 down_rotation,
                 down_mouse_x - core().viewport(0),
                 down_mouse_y - (height_window - core().viewport(1) - core().viewport(3)),
                 mouse_x - core().viewport(0),
-                mouse_y - (height_window - core().viewport(1) - core().viewport(3)),
-                core().trackball_angle);
+                mouse_y - (height_window - core().viewport(1) - core().viewport(3)));
               break;
           }
           //Eigen::Vector4f snapq = core().trackball_angle;
