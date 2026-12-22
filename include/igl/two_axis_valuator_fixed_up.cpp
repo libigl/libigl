@@ -34,8 +34,8 @@ IGL_INLINE void igl::two_axis_valuator_fixed_up(
   quat = down_quat * Eigen::Quaternion<Scalarquat>(Eigen::AngleAxis<Scalarquat>(
     PI*Scalarquat(mouse_x-down_x)/Scalarquat(w)*speed/2.0,axis_up.stableNormalized()));
   quat.normalize();
-  // Left multiplication expresses vertical dragging in view space, where
-  // the screen's horizontal axis is always x, independent of the up axis.
+  // Left multiplication applies vertical dragging in down_quat's output
+  // frame. ViewerCore includes the camera rotation so x is screen-horizontal.
   const Eigen::Matrix<Scalarquat,3,1> view_x(1,0,0);
   quat = Eigen::Quaternion<Scalarquat>(Eigen::AngleAxis<Scalarquat>(
     PI*Scalarquat(mouse_y-down_y)/Scalarquat(h)*speed/2.0,view_x)) * quat;
