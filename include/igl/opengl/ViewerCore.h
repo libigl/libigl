@@ -130,7 +130,7 @@ public:
 
   /// Set the rotation up axis when rotation_type is
   /// ROTATION_TYPE_TWO_AXIS_VALUATOR_FIXED_UP
-  /// @param[in] axis  the new rotation up axis vector
+  /// @param[in] axis  the new rotation up axis vector; zero or nonfinite axes are ignored
   IGL_INLINE void set_rotation_axis_up(const Eigen::Vector3f & axis);
 
   /// Set a ViewerData visualization option for this viewport
