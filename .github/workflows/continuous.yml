@@ -157,7 +157,11 @@ jobs:
           cmake --build build -j2
 
       - name: Tests
-        run: cd build; ctest --show-only; ctest --verbose -j2
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64
+          ctest --test-dir build --show-only
+          ctest --test-dir build --verbose -j2
 
   ####################
   # Installed package, consumed with another compiler
@@ -213,7 +217,7 @@ jobs:
             -B build ^
             -S . || exit /b 1
           cmake --install build || exit /b 1
-          findstr /c:"INTERFACE_COMPILE" install\lib\cmake\igl\LibiglConfigTargets.cmake
+          findstr /c:"INTERFACE_COMPILE" install\lib\cmake\libigl\LibiglConfigTargets.cmake
 
       - name: Build and run consumer (${{ matrix.consumer }})
         shell: cmd
@@ -222,7 +226,7 @@ jobs:
           cmake -G Ninja ^
             -DCMAKE_BUILD_TYPE=Release ^
             -DCMAKE_CXX_COMPILER=${{ matrix.consumer }} ^
-            -Dlibigl_DIR=%GITHUB_WORKSPACE%\install\lib\cmake\igl ^
+            -DCMAKE_PREFIX_PATH=%GITHUB_WORKSPACE%\install ^
             -B build-consumer ^
             -S tests\install_consumer || exit /b 1
           cmake --build build-consumer --verbose || exit /b 1

@@ -1,7 +1,15 @@
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
-find_dependency(Eigen3)
+if(NOT TARGET Eigen3::Eigen)
+  if("@LIBIGL_INSTALLED_EIGEN@")
+    # Use our bundled target without claiming the Eigen3 package name in this
+    # prefix. An externally supplied Eigen3::Eigen target takes precedence.
+    include("${CMAKE_CURRENT_LIST_DIR}/../eigen/EigenTargets.cmake")
+  else()
+    find_dependency(Eigen3)
+  endif()
+endif()
 find_dependency(Threads)
 if("@LIBIGL_COPYLEFT_CGAL@")
   # Match the configuration in cmake/recipes/external/cgal.cmake
@@ -29,4 +37,4 @@ endforeach()
 unset(_libigl_target)
 unset(_libigl_old_name)
 
-check_required_components(Libigl)
+check_required_components(libigl)

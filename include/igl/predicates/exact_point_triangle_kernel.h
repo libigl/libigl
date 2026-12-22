@@ -5,6 +5,12 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 #ifndef IGL_PREDICATES_EXACT_POINT_TRIANGLE_KERNEL_H
 #define IGL_PREDICATES_EXACT_POINT_TRIANGLE_KERNEL_H
+
+#if defined(__FAST_MATH__) || defined(_M_FP_FAST) || \
+    (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__ > 0)
+#  error "Exact metric predicates require fast-math and finite-math-only to be disabled"
+#endif
+
 #include <predicates.h>
 #include <Eigen/Core>
 #include <algorithm>
@@ -109,7 +115,14 @@ namespace igl { namespace predicates { namespace exact_point_triangle_kernel
   // final distance comparison at most 30. The positive permanent obeys the
   // same recurrence. With u=epsilon/2 and gamma_n=n*u/(1-n*u), its relative
   // error bound is gamma_30/(1-gamma_30), well below 256*epsilon (including
-  // rounding the bound). For unbounded inputs, guarded multiplication marks
+  // rounding the bound). Multiply-add contraction is safe here: expanding a
+  // rounded fma(a,b,c) into monomials introduces one rounding factor where
+  // separate multiply/add operations introduce two. It cannot increase the
+  // maximum path weight above 30. The permanent contains only positive sums
+  // and products, so its relative error obeys the same bound with or without
+  // contraction. Interval operations round outward with nextafter between
+  // arithmetic steps; expansion transforms execute in the strict C backend.
+  // For unbounded inputs, guarded multiplication marks
   // underflowed permanents unknown and sign adds an absolute normal floor.
   template<bool GuardRange> struct FilteredNumber
   {

@@ -35,8 +35,8 @@ namespace predicates
   /// expansion arithmetic.
   ///
   /// Link against igl::predicates with its double-precision backend. Correctness
-  /// assumes round-to-nearest with gradual underflow, without reassociation or
-  /// contraction. Exact refinement rescales positions and the direction by
+  /// assumes round-to-nearest with gradual underflow, without reassociation.
+  /// Exact refinement rescales positions and the direction by
   /// separate positive powers of two. It throws std::range_error if an exponent
   /// span cannot fit safely. A sufficient range for both ray predicates is:
   /// after rescaling, every nonzero component's lowest set bit is at least
