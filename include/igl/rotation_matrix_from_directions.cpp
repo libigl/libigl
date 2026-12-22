@@ -8,55 +8,33 @@
 
 #include "rotation_matrix_from_directions.h"
 #include <Eigen/Geometry>
-#include <iostream>
+#include <cmath>
+#include <limits>
 
 template <typename Scalar>
 IGL_INLINE Eigen::Matrix<Scalar, 3, 3> igl::rotation_matrix_from_directions(
   const Eigen::Matrix<Scalar, 3, 1> v0,
   const Eigen::Matrix<Scalar, 3, 1> v1)
 {
-  Eigen::Matrix<Scalar, 3, 3> rotM;
-  const double epsilon=1e-8;
-  Scalar dot=v0.normalized().dot(v1.normalized());
-  ///control if there is no rotation
-  if ((v0-v1).norm()<epsilon)
+  const Eigen::Matrix<Scalar, 3, 1> a = v0.normalized();
+  const Eigen::Matrix<Scalar, 3, 1> b = v1.normalized();
+  Eigen::Matrix<Scalar, 3, 1> axis = a.cross(b);
+  const Scalar s = axis.norm();
+  const Scalar c = a.dot(b);
+  if(s > std::numeric_limits<Scalar>::epsilon())
   {
-    rotM = Eigen::Matrix<Scalar, 3, 3>::Identity();
-    return rotM;
-  }
-  if ((v0+v1).norm()<epsilon)
+    // cancellation in the cross product can tilt the axis towards v0
+    axis /= s;
+    axis = (axis - a.dot(axis)*a).normalized();
+  }else if(c < 0)
   {
-    rotM = -Eigen::Matrix<Scalar, 3, 3>::Identity();
-    rotM(0,0) = 1.;
-#ifdef IGL_ROTATION_MATRIX_FROM_DIRECTIONS_DEBUG
-    std::cerr<<"igl::rotation_matrix_from_directions: rotating around x axis by 180o"<<std::endl;
-#endif
-    return rotM;
+    // opposite directions: any axis perpendicular to v0 will do
+    axis = a.unitOrthogonal();
+  }else
+  {
+    return Eigen::Matrix<Scalar, 3, 3>::Identity();
   }
-  ///find the axis of rotation
-  Eigen::Matrix<Scalar, 3, 1> axis;
-  axis=v0.cross(v1);
-  axis.normalize();
-
-  ///construct rotation matrix
-  Scalar u=axis(0);
-  Scalar v=axis(1);
-  Scalar w=axis(2);
-  Scalar phi=acos(dot);
-  Scalar rcos = cos(phi);
-  Scalar rsin = sin(phi);
-
-  rotM(0,0) =      rcos + u*u*(1-rcos);
-  rotM(1,0) =  w * rsin + v*u*(1-rcos);
-  rotM(2,0) = -v * rsin + w*u*(1-rcos);
-  rotM(0,1) = -w * rsin + u*v*(1-rcos);
-  rotM(1,1) =      rcos + v*v*(1-rcos);
-  rotM(2,1) =  u * rsin + w*v*(1-rcos);
-  rotM(0,2) =  v * rsin + u*w*(1-rcos);
-  rotM(1,2) = -u * rsin + v*w*(1-rcos);
-  rotM(2,2) =      rcos + w*w*(1-rcos);
-
-  return rotM;
+  return Eigen::AngleAxis<Scalar>(std::atan2(s,c),axis).toRotationMatrix();
 }
 
 #ifdef IGL_STATIC_LIBRARY
