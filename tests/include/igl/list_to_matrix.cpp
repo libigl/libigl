@@ -57,8 +57,7 @@ TEST_CASE("ListToMatrixTest: fixed-size columns", "[igl]")
   const std::vector<std::vector<int> > narrow = {{1,2},{3,4},{5,6}};
   Eigen::Matrix<int,Eigen::Dynamic,3> F;
   REQUIRE_FALSE(igl::list_to_matrix(narrow,F));
-  // Wider rows are fine, Eigen allocates rows*cols and the leading columns are
-  // the ones the matrix exposes.
+  // Wider input rows are explicitly truncated to the fixed column count.
   const std::vector<std::vector<double> > wide =
     {{0,0,0,1},{1,0,0,1},{0,1,0,1}};
   Eigen::Matrix<double,Eigen::Dynamic,3> V;
@@ -68,3 +67,68 @@ TEST_CASE("ListToMatrixTest: fixed-size columns", "[igl]")
   REQUIRE(V(2,1) == 1);
   REQUIRE(V(0,2) == 0);
 }
+
+
+#ifndef IGL_STATIC_LIBRARY
+TEST_CASE("ListToMatrixTest: fixed and bounded output shapes", "[igl]")
+{
+  const std::vector<std::vector<double>> values = {{1,2,3},{4,5,6},{7,8,9}};
+  Eigen::Matrix2d fixed = Eigen::Matrix2d::Constant(42);
+  REQUIRE_FALSE(igl::list_to_matrix(values,fixed));
+  REQUIRE((fixed.array() == 42).all());
+  const std::vector<std::vector<double>> two_rows = {{1,2,3},{4,5,6}};
+  REQUIRE(igl::list_to_matrix(two_rows,fixed));
+  REQUIRE(fixed(0,0) == 1);
+  REQUIRE(fixed(1,1) == 5);
+  Eigen::Matrix<double,2,2,Eigen::RowMajor> row_major;
+  REQUIRE(igl::list_to_matrix(two_rows,row_major));
+  REQUIRE(row_major(0,1) == 2);
+  REQUIRE(row_major(1,0) == 4);
+  Eigen::Matrix<double,2,Eigen::Dynamic> fixed_rows;
+  REQUIRE_FALSE(igl::list_to_matrix(values,fixed_rows));
+  REQUIRE(igl::list_to_matrix(two_rows,fixed_rows));
+  REQUIRE(fixed_rows.cols() == 3);
+  Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,0,2,3> bounded;
+  REQUIRE_FALSE(igl::list_to_matrix(values,bounded));
+  REQUIRE(igl::list_to_matrix(two_rows,bounded));
+  REQUIRE(bounded.rows() == 2);
+  REQUIRE(bounded.cols() == 3);
+  REQUIRE_FALSE(igl::list_to_matrix(std::vector<std::vector<double>>{{1,2,3,4}},bounded));
+
+  const std::vector<std::vector<double>> empty;
+  REQUIRE_FALSE(igl::list_to_matrix(empty,fixed));
+  Eigen::Matrix<double,Eigen::Dynamic,3> columns;
+  REQUIRE(igl::list_to_matrix(empty,columns));
+  REQUIRE(columns.rows() == 0);
+  REQUIRE(columns.cols() == 3);
+}
+
+TEST_CASE("ListToMatrixTest: arrays padding and vectors respect fixed shapes", "[igl]")
+{
+  const std::vector<std::array<double,3>> arrays = {{{1,2,3}},{{4,5,6}}};
+  Eigen::Matrix2d fixed;
+  REQUIRE(igl::list_to_matrix(arrays,fixed));
+  REQUIRE(fixed(1,1) == 5);
+  REQUIRE_FALSE(igl::list_to_matrix(std::vector<std::array<double,3>>(3),fixed));
+  REQUIRE_FALSE(igl::list_to_matrix(std::vector<std::array<double,3>>{},fixed));
+  REQUIRE(igl::list_to_matrix(std::vector<std::vector<double>>{{1},{2,3}},3,-1.0,fixed));
+  REQUIRE(fixed(0,1) == -1);
+  REQUIRE(fixed(1,1) == 3);
+  REQUIRE_FALSE(igl::list_to_matrix(std::vector<std::vector<double>>{{1}},-1,0.0,fixed));
+  REQUIRE_FALSE(igl::list_to_matrix(std::vector<std::vector<double>>{},2,0.0,fixed));
+  Eigen::Vector3d column;
+  Eigen::RowVector3d row;
+  for(const auto & v : {std::vector<double>{},std::vector<double>{1,2},std::vector<double>{1,2,3,4}})
+  {
+    REQUIRE_FALSE(igl::list_to_matrix(v,column));
+    REQUIRE_FALSE(igl::list_to_matrix(v,row));
+  }
+  REQUIRE(igl::list_to_matrix(std::vector<double>{1,2,3},column));
+  REQUIRE(igl::list_to_matrix(std::vector<double>{1,2,3},row));
+  REQUIRE(column(2) == 3);
+  REQUIRE(row(2) == 3);
+  Eigen::Matrix<double,Eigen::Dynamic,1,0,2,1> bounded;
+  REQUIRE_FALSE(igl::list_to_matrix(std::vector<double>{1,2,3},bounded));
+  REQUIRE(igl::list_to_matrix(std::vector<double>{1,2},bounded));
+}
+#endif
