@@ -649,7 +649,8 @@ public:
         const RowVectorDIMS & dir,
         igl::Hit<typename DerivedV::Scalar> & hit) const;
 
-      /// Intersect a ray with the mesh return first hit farther than `min_t`
+      /// Intersect a ray with the mesh and return the closest hit at t >= min_t.
+      /// Only forward hits (t > 0) are considered by the primitive test.
       ///
       /// @param[in]  V  #V by dim list of vertex positions
       /// @param[in]  Ele  #Ele by dim list of simplex indices

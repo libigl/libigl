@@ -1662,7 +1662,7 @@ igl::AABB<DerivedV,DIM>::intersect_ray_opt(
   const Scalar _max_t,
   igl::Hit<typename DerivedV::Scalar> & hit) const
 {
-  // Set user min_t for box intersection test
+  // The lower bound is inclusive; the closest accepted hit tightens max_t.
   const Scalar min_t = _min_t;
   const Scalar t0 = _min_t;
   // Carry recursive max_t for box intersection test
@@ -1682,20 +1682,20 @@ igl::AABB<DerivedV,DIM>::intersect_ray_opt(
     assert((Ele.size() == 0 || Ele.cols() == 3) && "Elements should be triangles");
     // Cheesecake way of hitting element
     bool ret = ray_mesh_intersect(origin,dir,V,Ele.row(m_primitive),hit);
+    if(!ret || hit.t < min_t || hit.t >= max_t)
+    {
+      return false;
+    }
     hit.id = m_primitive;
     return ret;
   }
 
-  // nmlucarelli: This might make a difference now with the min_t/max_t patch
-  // Doesn't seem like smartly choosing left before/after right makes a
-  // differnce
+  // Search the second subtree only up to the closest hit found so far.
   igl::Hit<typename DerivedV::Scalar> left_hit;
   igl::Hit<typename DerivedV::Scalar> right_hit;
   bool left_ret = m_left->intersect_ray_opt(V,Ele,origin,dir,inv_dir,inv_dir_pad,min_t,max_t,left_hit);
   if(left_ret && left_hit.t<max_t)
   {
-    // nmlucarelli: min_t/max_t patch should fix this behavior
-    // It's scary that this line doesn't seem to matter....
     max_t = left_hit.t;
     hit = left_hit;
     left_ret = true;
