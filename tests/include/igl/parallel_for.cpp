@@ -18,6 +18,10 @@
 #include <numeric>
 #include <thread>
 #include <set>
+#ifdef IGL_PARALLEL_FOR_POOL_ATFORK
+#  include <sys/wait.h>
+#  include <unistd.h>
+#endif
 
 namespace
 {
@@ -400,6 +404,38 @@ TEST_CASE("parallel_for: many_small_jobs_reuse_pool", "[igl][parallel_for]")
       REQUIRE(buf[i] == it);
   }
 }
+
+#ifdef IGL_PARALLEL_FOR_POOL_ATFORK
+TEST_CASE("parallel_for: usable_after_fork", "[igl][parallel_for]")
+{
+  const int N = 10000;
+  const auto sum = [&]()
+  {
+    std::atomic<long> total(0);
+    igl::parallel_for(N, [&](int i){ total += i; }, 0);
+    return total.load();
+  };
+  const long expected = (long)N*(N-1)/2;
+  // Create the pool before forking.
+  REQUIRE(sum() == expected);
+
+  const pid_t child = fork();
+  REQUIRE(child >= 0);
+  if(child == 0)
+  {
+    // A child waiting for workers it does not have never returns: SIGALRM ends it.
+    alarm(20);
+    const bool ok = sum() == expected && sum() == expected;
+    _exit(ok ? 0 : 1);
+  }
+  int status = 0;
+  REQUIRE(waitpid(child, &status, 0) == child);
+  REQUIRE(WIFEXITED(status));
+  REQUIRE(WEXITSTATUS(status) == 0);
+  // The parent's pool is untouched.
+  REQUIRE(sum() == expected);
+}
+#endif
 
 TEST_CASE("parallel_for: different_index_types", "[igl][parallel_for]")
 {

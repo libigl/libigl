@@ -140,6 +140,10 @@ namespace igl
 #  include <tbb/task_arena.h>
 #elif defined(IGL_PARALLEL_FOR_OPENMP)
 #  include <omp.h>
+#elif !defined(IGL_PARALLEL_FOR_FORCE_SERIAL) && \
+    (defined(__unix__) || defined(__APPLE__)) && !defined(__EMSCRIPTEN__)
+#  define IGL_PARALLEL_FOR_POOL_ATFORK
+#  include <pthread.h>
 #endif
 
 namespace igl {
@@ -180,14 +184,31 @@ struct parallel_for_worker_scope
 //    the platform in #2412). The OS reclaims the blocked workers at exit.
 //  - Size is taken from igl::default_num_threads(), so IGL_NUM_THREADS (and
 //    friends) let an embedder cap or disable pooling.
+//  - fork() copies the pool but not its threads, so a child process forgets the
+//    parent's pool and creates its own on its first parallel region. (Python's
+//    multiprocessing forks by default on Linux before Python 3.14.)
 class parallel_for_pool
 {
 public:
-  // Created once; `nthreads` on later calls is ignored.
+  // Created once per process; `nthreads` on later calls is ignored.
   static parallel_for_pool & get(const size_t nthreads)
   {
-    static parallel_for_pool * instance = new parallel_for_pool(nthreads);
-    return *instance; // never deleted (see class comment)
+#ifdef IGL_PARALLEL_FOR_POOL_ATFORK
+    static const int registered =
+      pthread_atfork(nullptr, nullptr, []{ instance().store(nullptr); });
+    (void)registered;
+#endif
+    parallel_for_pool * pool = instance().load();
+    if(!pool)
+    {
+      // Whichever thread stores its pool first wins; the others' have no
+      // workers yet, so they can be deleted.
+      parallel_for_pool * fresh = new parallel_for_pool();
+      if(instance().compare_exchange_strong(pool, fresh)) { pool = fresh; }
+      else { delete fresh; }
+    }
+    std::call_once(pool->m_started, [&]{ pool->start(nthreads); });
+    return *pool; // never deleted (see class comment)
   }
   size_t size() const { return m_workers.size(); }
   void enqueue(std::function<void()> task)
@@ -199,7 +220,13 @@ public:
     m_cv.notify_one();
   }
 private:
-  explicit parallel_for_pool(const size_t nthreads)
+  parallel_for_pool() = default;
+  static std::atomic<parallel_for_pool *> & instance()
+  {
+    static std::atomic<parallel_for_pool *> pool(nullptr);
+    return pool;
+  }
+  void start(const size_t nthreads)
   {
     const size_t n = std::max<size_t>(1, nthreads);
     m_workers.reserve(n);
@@ -221,6 +248,7 @@ private:
       });
     }
   }
+  std::once_flag m_started;
   std::vector<std::thread> m_workers;
   std::queue<std::function<void()>> m_tasks;
   std::mutex m_mutex;
