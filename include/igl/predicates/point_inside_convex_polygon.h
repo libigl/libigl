@@ -13,7 +13,6 @@
 
 #include "../igl_inline.h"
 #include <Eigen/Core>
-#include "predicates.h"
 
 namespace igl
 {

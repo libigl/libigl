@@ -7,7 +7,6 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 
 #include "ear_clipping.h"
-#include "predicates.h"
 #include "orient2d.h"
 #include "segment_segment_intersect.h"
 #include "../turning_number.h"

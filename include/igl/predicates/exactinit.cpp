@@ -7,7 +7,7 @@
 // v. 2.0. If a copy of the MPL was not distributed with this file, You can
 // obtain one at http://mozilla.org/MPL/2.0/.
 #include "exactinit.h"
-#include <predicates.h>
+#include <libigl_predicates.h>
 
 IGL_INLINE void igl::predicates::exactinit() {
   // Thread-safe initialization using Meyers' singleton

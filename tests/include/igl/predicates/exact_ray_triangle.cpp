@@ -3,7 +3,7 @@
 #include <igl/predicates/exact_ray_triangle_hit_compare.h>
 #include <igl/predicates/exactinit.h>
 #include <igl/predicates/exact_ray_triangle_kernel.h>
-#include <predicates.h>
+#include <libigl_predicates.h>
 #include <array>
 #include <cstdint>
 #include <random>

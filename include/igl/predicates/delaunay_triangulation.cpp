@@ -7,7 +7,6 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 
 #include "delaunay_triangulation.h"
-#include "predicates.h"
 #include "orient2d.h"
 #include "incircle.h"
 #include "../delaunay_triangulation.h"

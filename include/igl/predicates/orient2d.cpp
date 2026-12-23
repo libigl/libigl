@@ -8,7 +8,7 @@
 #include "orient2d.h"
 #include "exactinit.h"
 #include "../parallel_for.h"
-#include <predicates.h>
+#include <libigl_predicates.h>
 
 namespace igl {
 namespace predicates {

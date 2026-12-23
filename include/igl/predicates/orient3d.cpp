@@ -7,7 +7,7 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 #include "orient3d.h"
 #include "../parallel_for.h"
-#include <predicates.h>
+#include <libigl_predicates.h>
 #include "exactinit.h"
 
 namespace igl {

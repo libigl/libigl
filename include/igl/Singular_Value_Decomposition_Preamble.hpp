@@ -55,7 +55,7 @@
 // Alec: Why is this using sse intrinsics if it's supposed to be the scalar
 // implementation?
 #ifdef __SSE__
-#include <mmintrin.h>
+#include <xmmintrin.h>
 // Changed to inline
 inline float rsqrt(const float f)
 {
