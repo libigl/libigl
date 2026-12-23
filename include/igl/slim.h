@@ -48,9 +48,10 @@ struct SLIMData
   double soft_const_p;
 
   /// used for exponential energies, ignored otherwise
-  double exp_factor; 
-  /// only supported for 3d
-  bool mesh_improvement_3d; 
+  double exp_factor = 1.0;
+  /// use the jacobian of a regular tet instead of the input mesh, to improve the
+  /// quality of the mesh; only supported for 3d
+  bool mesh_improvement_3d = false;
 
   // Output
   /// #V by dim list of mesh vertex positions (dim = 2 for parametrization, 3 otherwise)
