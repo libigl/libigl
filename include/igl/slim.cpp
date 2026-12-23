@@ -780,9 +780,6 @@ IGL_INLINE void igl::slim_precompute(
     data.mesh_area = data.M.sum();
   }
 
-  data.mesh_improvement_3d = false; // whether to use a jacobian derived from a real mesh or an abstract regular mesh (used for mesh improvement)
-  data.exp_factor = 1.0; // param used only for exponential energies (e.g exponential symmetric dirichlet)
-
   assert (F.cols() == 3 || F.cols() == 4);
 
   igl::slim::pre_calc(data);
