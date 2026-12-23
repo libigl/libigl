@@ -10,7 +10,6 @@
 #define IGL_PREDICATES_SEGMENT_SEGMENT_INTERSECT_H
 
 #include "../igl_inline.h"
-#include "predicates.h"
 #include <Eigen/Core>
 namespace igl
 {

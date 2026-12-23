@@ -8,7 +8,7 @@ include(FetchContent)
 FetchContent_Declare(
     predicates
     GIT_REPOSITORY https://github.com/libigl/libigl-predicates.git
-    GIT_TAG        decb7bc1260e689cbe008109e3cc5d3a5a433aea
+    GIT_TAG        c4c94f7ec129b8dc05f8676520dbed8f955d7f6e
     # Experimental public wrappers for Shewchuk's existing expansion arithmetic.
     PATCH_COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=<SOURCE_DIR>
         -P ${CMAKE_CURRENT_LIST_DIR}/predicates-patch.cmake

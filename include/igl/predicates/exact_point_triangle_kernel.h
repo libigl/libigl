@@ -11,7 +11,7 @@
 #  error "Exact metric predicates require fast-math and finite-math-only to be disabled"
 #endif
 
-#include <predicates.h>
+#include <libigl_predicates.h>
 #include <Eigen/Core>
 #include <algorithm>
 #include <array>
