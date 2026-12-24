@@ -409,3 +409,125 @@ TEST_CASE("readPLY: vertex element without coordinates", "[igl]")
     expected_VD << 0.25, 0.5;
     test_common::assert_eq(VD,expected_VD);
 }
+
+TEST_CASE("readPLY: additional properties of different types", "[igl]")
+{
+    // tinyply only reads properties of the same type together, so asking for
+    // all of the additional ones at once failed and nothing was read at all.
+    std::istringstream ply_stream(
+"ply\n"
+"format ascii 1.0\n"
+"element vertex 3\n"
+"property float x\n"
+"property float y\n"
+"property float z\n"
+"property uchar red\n"
+"property uchar green\n"
+"property float quality\n"
+"property int label\n"
+"element face 2\n"
+"property list uchar int vertex_indices\n"
+"property uchar red\n"
+"property double area\n"
+"element edge 1\n"
+"property int vertex1\n"
+"property int vertex2\n"
+"property uchar crease\n"
+"property float length\n"
+"end_header\n"
+"0 0 0 255 1 0.5 -7\n"
+"1 0 0 254 2 0.25 100000\n"
+"0 1 0 253 3 -0.75 9\n"
+"3 0 1 2 200 0.5\n"
+"3 0 2 1 100 -0.5\n"
+"1 2 1 1.5\n");
+
+    Eigen::MatrixXd V,N,UV,VD,FD,ED;
+    Eigen::MatrixXi F,E;
+    std::vector<std::string> Vheader,Fheader,Eheader,comments;
+    REQUIRE (igl::readPLY(ply_stream,V,F,E,N,UV,VD,Vheader,
+      FD,Fheader,ED,Eheader,comments));
+
+    Eigen::MatrixXd expected_V(3,3);
+    expected_V << 0,0,0, 1,0,0, 0,1,0;
+    test_common::assert_eq(V,expected_V);
+    Eigen::MatrixXi expected_F(2,3);
+    expected_F << 0,1,2, 0,2,1;
+    test_common::assert_eq(F,expected_F);
+    Eigen::MatrixXi expected_E(1,2);
+    expected_E << 1,2;
+    test_common::assert_eq(E,expected_E);
+
+    REQUIRE (Vheader ==
+      std::vector<std::string>({"red","green","quality","label"}));
+    Eigen::MatrixXd expected_VD(3,4);
+    expected_VD << 255,1,0.5,-7, 254,2,0.25,100000, 253,3,-0.75,9;
+    test_common::assert_eq(VD,expected_VD);
+
+    REQUIRE (Fheader == std::vector<std::string>({"red","area"}));
+    Eigen::MatrixXd expected_FD(2,2);
+    expected_FD << 200,0.5, 100,-0.5;
+    test_common::assert_eq(FD,expected_FD);
+
+    REQUIRE (Eheader == std::vector<std::string>({"crease","length"}));
+    Eigen::MatrixXd expected_ED(1,2);
+    expected_ED << 1,1.5;
+    test_common::assert_eq(ED,expected_ED);
+}
+
+TEST_CASE("readPLY: face texture coordinates and colors", "[igl]")
+{
+    // MeshLab stores texture coordinates per face corner as a list, which has
+    // no place in FD. The mesh itself is still read.
+    std::istringstream ply_stream(
+"ply\n"
+"format ascii 1.0\n"
+"element vertex 3\n"
+"property float x\n"
+"property float y\n"
+"property float z\n"
+"element face 1\n"
+"property list uchar int vertex_indices\n"
+"property list uchar float texcoord\n"
+"property uchar red\n"
+"end_header\n"
+"0 0 0\n"
+"1 0 0\n"
+"0 1 0\n"
+"3 0 1 2 6 0 0 1 0 0 1 255\n");
+
+    Eigen::MatrixXd V,N,UV,VD,FD,ED;
+    Eigen::MatrixXi F,E;
+    std::vector<std::string> Vheader,Fheader,Eheader,comments;
+    REQUIRE (igl::readPLY(ply_stream,V,F,E,N,UV,VD,Vheader,
+      FD,Fheader,ED,Eheader,comments));
+
+    REQUIRE (V.rows() == 3);
+    REQUIRE (V.cols() == 3);
+    Eigen::MatrixXi expected_F(1,3);
+    expected_F << 0,1,2;
+    test_common::assert_eq(F,expected_F);
+    REQUIRE (Fheader == std::vector<std::string>({"texcoord","red"}));
+    REQUIRE (FD.size() == 0);
+}
+
+TEST_CASE("readPLY: property of unknown type", "[igl]")
+{
+    // `bool` is not a PLY type, so the size of a vertex is not known.
+    std::istringstream ply_stream(
+"ply\n"
+"format binary_little_endian 1.0\n"
+"element vertex 2\n"
+"property float x\n"
+"property float y\n"
+"property float z\n"
+"property uchar red\n"
+"property bool selected\n"
+"end_header\n" + std::string(2*14,'\1'));
+
+    Eigen::MatrixXd V,N,UV,VD,FD,ED;
+    Eigen::MatrixXi F,E;
+    std::vector<std::string> Vheader,Fheader,Eheader,comments;
+    REQUIRE_THROWS (igl::readPLY(ply_stream,V,F,E,N,UV,VD,Vheader,
+      FD,Fheader,ED,Eheader,comments));
+}

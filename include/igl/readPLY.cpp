@@ -5,6 +5,7 @@
 #include <iostream>
 #include <cassert>
 #include <cstdint>
+#include <stdexcept>
 #include <Eigen/Core>
 
 #include "tinyply.h"
@@ -68,6 +69,60 @@ IGL_INLINE bool tinyply_buffer_to_matrix(
     default:
       return false;
   }
+}
+
+// Request every property on its own: tinyply refuses to read properties of
+// different types with a single request.
+IGL_INLINE std::vector<std::shared_ptr<tinyply::PlyData> > tinyply_request_each(
+  tinyply::PlyFile & file,
+  const std::string & element,
+  const std::vector<std::string> & header )
+{
+  std::vector<std::shared_ptr<tinyply::PlyData> > data;
+  for(const auto & name : header)
+  {
+    data.push_back(file.request_properties_from_element(element, { name }));
+    // The size of an unknown type is not known either, so nothing after it in
+    // a binary file can be read.
+    if(data.back()->t == tinyply::Type::INVALID)
+    {
+      throw std::invalid_argument("unknown type of property: " + name);
+    }
+  }
+  return data;
+}
+
+// Store the i-th property in the i-th column of M.
+template <typename Derived>
+IGL_INLINE bool tinyply_properties_to_matrix(
+  const std::vector<std::shared_ptr<tinyply::PlyData> > & data,
+  Eigen::PlainObjectBase<Derived> & M )
+{
+  if(data.empty())
+  {
+    return false;
+  }
+  const size_t rows = data[0]->count;
+  for(const auto & D : data)
+  {
+    // A list property does not fit in a column, unless it holds exactly one
+    // value per element.
+    if(D->buffer.size_bytes() != rows*tinyply::PropertyTable[D->t].stride)
+    {
+      return false;
+    }
+  }
+  M.resize(rows,data.size());
+  for(size_t i = 0;i<data.size();i++)
+  {
+    Eigen::Matrix<typename Derived::Scalar, Eigen::Dynamic, 1> column;
+    if(!tinyply_buffer_to_matrix(*data[i],column,rows,1))
+    {
+      return false;
+    }
+    M.col(i) = column;
+  }
+  return true;
 }
 
 
@@ -271,15 +326,15 @@ IGL_INLINE bool readPLY(
   // Some ply files contain tristrips instead of faces
   std::shared_ptr<tinyply::PlyData> tristrips;
 
-  std::shared_ptr<tinyply::PlyData> _vertex_data;
+  std::vector<std::shared_ptr<tinyply::PlyData> > _vertex_data;
   std::vector<std::string> _vertex_header;
   Eigen::PermutationMatrix<3> vertex_order;
   vertex_order.setIdentity();
 
-  std::shared_ptr<tinyply::PlyData> _face_data;
+  std::vector<std::shared_ptr<tinyply::PlyData> > _face_data;
   std::vector<std::string> _face_header;
 
-  std::shared_ptr<tinyply::PlyData> _edge_data;
+  std::vector<std::shared_ptr<tinyply::PlyData> > _edge_data;
   std::vector<std::string> _edge_header;
 
   for (auto c : file.get_comments())
@@ -413,12 +468,9 @@ IGL_INLINE bool readPLY(
   }
   catch (const std::exception & ) { }
 
-  if(! _vertex_header.empty())
-    _vertex_data = file.request_properties_from_element( "vertex", _vertex_header);
-  if(! _face_header.empty())
-    _face_data = file.request_properties_from_element( "face", _face_header);
-  if(! _edge_header.empty())
-    _edge_data = file.request_properties_from_element( "edge", _edge_header);
+  _vertex_data = tinyply_request_each(file, "vertex", _vertex_header);
+  _face_data = tinyply_request_each(file, "face", _face_header);
+  _edge_data = tinyply_request_each(file, "edge", _edge_header);
 
   // Parse the geometry data
   file.read(ply_stream);
@@ -466,24 +518,21 @@ IGL_INLINE bool readPLY(
 
   /// convert vertex data:
   Vheader=_vertex_header;
-  if(_vertex_header.empty() || !tinyply_buffer_to_matrix(
-      *_vertex_data, VD, _vertex_data->count, _vertex_header.size()))
+  if(!tinyply_properties_to_matrix(_vertex_data, VD))
   {
     // Don't do this (see above) VD.resize(0,0);
   }
 
   /// convert face data:
   Fheader=_face_header;
-  if(_face_header.empty() || !tinyply_buffer_to_matrix(
-      *_face_data, FD, _face_data->count, _face_header.size()))
+  if(!tinyply_properties_to_matrix(_face_data, FD))
   {
     // Don't do this (see above) FD.resize(0,0);
   }
 
   /// convert edge data:
   Eheader=_edge_header;
-  if(_edge_header.empty() || !tinyply_buffer_to_matrix(
-      *_edge_data, ED, _edge_data->count, _edge_header.size()))
+  if(!tinyply_properties_to_matrix(_edge_data, ED))
   {
     // Don't do this (see above) ED.resize(0,0);
   }
