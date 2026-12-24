@@ -38,12 +38,18 @@ IGL_INLINE void igl::polar_dec(
 
   const Scalar th = std::sqrt(Eigen::NumTraits<Scalar>::dummy_precision());
 
+  const Eigen::Index dim = A.rows();
+  if(A.rows() != A.cols() || (dim != 2 && dim != 3))
+  {
+    return polar_svd(A,includeReflections,R,T,U,S,V);
+  }
   Eigen::SelfAdjointEigenSolver<DerivedA> eig;
   feclearexcept(FE_UNDERFLOW);
   eig.computeDirect(A.transpose()*A);
-  if(fetestexcept(FE_UNDERFLOW) || eig.eigenvalues()(0)/eig.eigenvalues()(2)<th)
+  if(fetestexcept(FE_UNDERFLOW) ||
+     eig.eigenvalues()(dim - 1) <= Scalar(0) ||
+     !(eig.eigenvalues()(0)/eig.eigenvalues()(dim - 1) >= th))
   {
-    std::cout<<"resorting to svd 1..."<<std::endl;
     return polar_svd(A,includeReflections,R,T,U,S,V);
   }
 
@@ -62,15 +68,14 @@ IGL_INLINE void igl::polar_dec(
   {
     // Annoyingly the .eval() is necessary
     auto W = V.eval();
-    const auto & SVT = S.asDiagonal() * V.adjoint();
+    const auto SVT = (S.asDiagonal() * V.adjoint()).eval();
     W.col(V.cols()-1) *= -1.;
     R = U*W.transpose();
     T = W*SVT;
   }
 
-  if(std::fabs(R.squaredNorm()-3.) > th)
+  if(!(std::fabs(R.squaredNorm()-Scalar(dim)) <= th))
   {
-    std::cout<<"resorting to svd 2..."<<std::endl;
     return polar_svd(A,includeReflections,R,T,U,S,V);
   }
 }

@@ -58,19 +58,22 @@ IGL_INLINE void igl::circumradius(
     Eigen::Matrix<Scalar,ACOLS,ACOLS> A(T.cols()+1,T.cols()+1);
     // Not sure if this .eval() is a good idea
     const auto Vi = V(T.row(i),igl::placeholders::all).eval();
-    A.topLeftCorner(T.cols(),T.cols()) = 2*(Vi*Vi.transpose());
+    const Eigen::Matrix<Scalar,1,VCOLS> v0 = Vi.row(0);
+    const auto dVi = (Vi.rowwise() - v0).eval();
+    A.topLeftCorner(T.cols(),T.cols()) = 2*(dVi*dVi.transpose());
     A.block(0,T.cols(),T.cols(),1).setConstant(1);
     A.block(T.cols(),0,1,T.cols()).setConstant(1);
     A(T.cols(),T.cols()) = 0;
     Eigen::Matrix<Scalar,ACOLS,1> b(T.cols()+1,1);
-    b.head(T.cols()) = (Vi.array().square().rowwise().sum()).eval();
+    b.head(T.cols()) = (dVi.array().square().rowwise().sum()).eval();
     b(T.cols()) = 1;
-    // [B;λ] = A\b
+    // [B;λ] = A\b in local coordinates relative to v0
     const auto x = (A.colPivHouseholderQr().solve(b)).eval();
     B.row(i) = x.head(T.cols());
-    C.row(i) = B.row(i) * Vi;
+    const Eigen::Matrix<Scalar,1,VCOLS> dC = B.row(i) * dVi;
+    C.row(i) = v0 + dC;
     const Scalar lambda = x(T.cols());
-    R(i) = std::sqrt(lambda + C.row(i).squaredNorm());
+    R(i) = std::sqrt(std::max(Scalar(0), lambda + dC.squaredNorm()));
   }
 }
 
