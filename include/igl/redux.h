@@ -17,9 +17,10 @@ namespace igl
   /// _similar_ to DenseBase::redux, but different in two important ways:
   ///  1. (unstored) Zeros are **not** "visited", however if the first element
   ///     in the column/row  does not appear in the first row/column then the
-  ///     reduction is assumed to start with zero. In this way, "any", "all",
-  ///     "count"(non-zeros) work as expected. This means it is **not** possible
-  ///     to use this to count (implicit) zeros.
+  ///     reduction is assumed to start with zero. Otherwise, it starts with the
+  ///     value of the first element, without calling `func` on it. This means it
+  ///     is **not** possible to use this to count (implicit) zeros. For "any",
+  ///     "all" and "count"(non-zeros) use igl::any, igl::all and igl::count.
   ///  2. This redux is more powerful in the sense that A and B may have
   ///     different types. This makes it possible to count the number of
   ///     non-zeros in a Eigen::SparseMatrix<bool> A into a Eigen::VectorXi B.
