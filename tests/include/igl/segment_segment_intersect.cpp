@@ -1,5 +1,7 @@
 #include <test_common.h>
 #include <igl/segment_segment_intersect.h>
+#include <Eigen/Geometry>
+#include <cmath>
 
 TEST_CASE("segment_segment_intersect: examples", "[igl]")
 {
@@ -36,4 +38,49 @@ TEST_CASE("segment_segment_intersect: examples", "[igl]")
 
   REQUIRE(sect2 == false);
   REQUIRE(intersectCondition2 == false);
+}
+
+TEST_CASE("segment_segment_intersect: skew", "[igl]")
+{
+  // Two unit segments that cross when seen from above, dz apart.
+  const Eigen::RowVector3d p(0,0,0), r(1,0,0), s(0,1,0);
+  double t,u;
+  for(const double dz : {0.5,-0.5,0.1,1e-3})
+  {
+    const Eigen::RowVector3d q(0.5,-0.5,dz);
+    REQUIRE(!igl::segment_segment_intersect(p,r,q,s,t,u));
+    REQUIRE(!igl::segment_segment_intersect(q,s,p,r,t,u));
+  }
+  const Eigen::RowVector3d q(0.5,-0.5,0);
+  REQUIRE(igl::segment_segment_intersect(p,r,q,s,t,u));
+  REQUIRE(t == Approx(0.5));
+  REQUIRE(u == Approx(0.5));
+}
+
+TEST_CASE("segment_segment_intersect: coplanar", "[igl]")
+{
+  // Segments in a common, arbitrarily oriented plane. Known t and u.
+  srand(0);
+  const Eigen::RowVector3d offset(10,-20,30);
+  for(int i = 0;i<1000;i++)
+  {
+    const double scale = std::pow(10.,i%5-2);
+    const Eigen::RowVector3d r = scale*Eigen::RowVector3d::Random();
+    const Eigen::RowVector3d s = scale*Eigen::RowVector3d::Random();
+    // Skip the parallel case, which is decided by an absolute tolerance.
+    if(r.cross(s).norm() < 0.05*scale*scale || r.cross(s).norm() < 1e-5) { continue; }
+    const Eigen::Vector2d tu = 0.75*Eigen::Vector2d::Random().array()+0.5;
+    if((tu.array().abs() < 1e-3).any() || ((tu.array()-1).abs() < 1e-3).any()) { continue; }
+    const Eigen::RowVector3d p = offset;
+    const Eigen::RowVector3d q = p + tu(0)*r - tu(1)*s;
+    const bool expected = (tu.array() > 0).all() && (tu.array() < 1).all();
+    // Zero and negative eps exclude the end points, not interior intersections.
+    for(const double eps : {1e-6,0.,-1e-6})
+    {
+      double t,u;
+      REQUIRE(igl::segment_segment_intersect(p,r,q,s,t,u,eps) == expected);
+      REQUIRE(t == Approx(tu(0)).margin(1e-8));
+      REQUIRE(u == Approx(tu(1)).margin(1e-8));
+    }
+  }
 }
