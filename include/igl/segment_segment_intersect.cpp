@@ -8,6 +8,9 @@
 #include "segment_segment_intersect.h"
 
 #include <Eigen/Geometry>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 template<typename DerivedSource, typename DerivedDir>
 IGL_INLINE bool igl::segment_segment_intersect(
@@ -57,6 +60,17 @@ IGL_INLINE bool igl::segment_segment_intersect(
     return false;
 
   if ((t - 1.) > eps || t < -eps)
+    return false;
+
+  // Skew lines never meet, although t and u may still be in [0,1]. The distance
+  // between the lines is |(q - p) . (r x s)| / |r x s|. Like for t and u, eps is
+  // relative to the segment lengths. Callers may pass eps <= 0, so always leave
+  // room for round-off.
+  typedef typename DerivedDir::Scalar Scalar;
+  const double tol = std::max(
+    std::abs(eps),
+    std::sqrt((double)std::numeric_limits<Scalar>::epsilon()));
+  if (std::abs((q - p).dot(rxs)) > tol * std::max(r.norm(), s.norm()) * rxs.norm())
     return false;
 
   return true;
