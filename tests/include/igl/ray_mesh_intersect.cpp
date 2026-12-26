@@ -2,6 +2,7 @@
 #include <igl/ray_mesh_intersect.h>
 #include <igl/ray_box_intersect.h>
 #include <igl/AABB.h>
+#include <cmath>
 
 
 TEST_CASE("ray_mesh_intersect: one_triangle", "[igl]")
@@ -27,6 +28,43 @@ TEST_CASE("ray_mesh_intersect: one_triangle", "[igl]")
   REQUIRE(hits.size() == 1);
   REQUIRE(hits.front().t == Approx(1.0));
 
+  IGL_POP_FPE;
+}
+
+// https://github.com/libigl/libigl/issues/2408
+TEST_CASE("ray_mesh_intersect: scaled triangle and ray", "[igl]")
+{
+  IGL_PUSH_FPE;
+  Eigen::MatrixXi F(1,3);
+  F << 0,1,2;
+  for(const double scale : {1.0, 1e-4, 1e4})
+  {
+    CAPTURE(scale);
+    Eigen::MatrixXd V(3,3);
+    V << 0,0,0, scale,0,0, 0,scale,0;
+    igl::AABB<Eigen::MatrixXd,3> tree;
+    tree.init(V,F);
+    for(const double dz : {-0.1, 0.1, 1e-8})
+    {
+      CAPTURE(dz);
+      const Eigen::Vector3d origin(
+        0.25*scale,0.5*scale,dz > 0 ? -scale : scale);
+      const Eigen::Vector3d dir(0,0,dz);
+      igl::Hit<double> hit,tree_hit;
+      REQUIRE(igl::ray_mesh_intersect(origin,dir,V,F,hit));
+      REQUIRE(tree.intersect_ray(V,F,origin,dir,tree_hit));
+      REQUIRE(hit.u == Approx(0.25));
+      REQUIRE(hit.v == Approx(0.5));
+      REQUIRE(hit.t == Approx(scale/std::abs(dz)));
+      REQUIRE(tree_hit.t == Approx(hit.t));
+    }
+
+    // A ray nearly parallel to the plane stays below the angular tolerance.
+    const Eigen::Vector3d origin(-0.75*scale,0.25*scale,1e-7*scale);
+    const Eigen::Vector3d dir(1,0,-1e-7);
+    igl::Hit<double> hit;
+    REQUIRE_FALSE(igl::ray_mesh_intersect(origin,dir,V,F,hit));
+  }
   IGL_POP_FPE;
 }
 

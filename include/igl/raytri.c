@@ -87,10 +87,9 @@ inline int intersect_triangle1(double orig[3], double dir[3],
    /* begin calculating determinant - also used to calculate U parameter */
    IGL_RAY_TRI_CROSS(pvec, dir, edge2);
 
-   /* if determinant is near zero, ray lies in plane of triangle */
    det = IGL_RAY_TRI_DOT(edge1, pvec);
 
-   if (det > IGL_RAY_TRI_EPSILON)
+   if (det > 0.0)
    {
       /* calculate distance from vert0 to ray origin */
       IGL_RAY_TRI_SUB(tvec, orig, vert0);
@@ -109,7 +108,7 @@ inline int intersect_triangle1(double orig[3], double dir[3],
 	 return 0;
       
    }
-   else if(det < -IGL_RAY_TRI_EPSILON)
+   else if(det < 0.0)
    {
       /* calculate distance from vert0 to ray origin */
       IGL_RAY_TRI_SUB(tvec, orig, vert0);
@@ -131,6 +130,15 @@ inline int intersect_triangle1(double orig[3], double dir[3],
    }
    else return 0;  /* ray is parallel to the plane of the triangle */
 
+   /* det = -dot(dir, normal). Test the angle to the plane independently
+      of the triangle area and ray length, only for candidate hits. */
+   double normal[3];
+   IGL_RAY_TRI_CROSS(normal, edge1, edge2);
+   const double normal_length = hypot(hypot(normal[0], normal[1]), normal[2]);
+   const double dir_length = hypot(hypot(dir[0], dir[1]), dir[2]);
+   if (normal_length == 0.0 ||
+       fabs(det) <= IGL_RAY_TRI_EPSILON * normal_length * dir_length)
+     return 0;
 
    inv_det = 1.0 / det;
 
