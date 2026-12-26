@@ -371,10 +371,6 @@ IGL_INLINE void CurvatureCalculator::finalEigenStuff(int i, const std::array<Eig
 //    std::cout << "Degenerate quadric: " << i << std::endl;
 //  }
 
-  double E = 1.0 + d*d;
-  double F = d*e;
-  double G = 1.0 + e*e;
-
   Eigen::Vector3d n = Eigen::Vector3d(-d,-e,1.0).normalized();
 
   double L = 2.0 * a * n[2];
@@ -383,9 +379,15 @@ IGL_INLINE void CurvatureCalculator::finalEigenStuff(int i, const std::array<Eig
 
 
   // ----------------- Eigen stuff
-  Eigen::Matrix2d m;
-  m << L*G - M*F, M*E-L*F, M*E-L*F, N*E-M*F;
-  m = m / (E*G-F*F);
+  // The inverse square root of the first fundamental form scales the
+  // slope direction by n[2] and leaves its perpendicular unchanged.
+  const Eigen::Vector2d t = n.head<2>();
+  const Eigen::Matrix2d S = Eigen::Matrix2d::Identity()
+    - (t * t.transpose()) / (1.0 + n[2]);
+  Eigen::Matrix2d II;
+  II << L, M, M, N;
+  // Express the shape operator in an orthonormal frame.
+  const Eigen::Matrix2d m = S * II * S;
   Eigen::SelfAdjointEigenSolver<Eigen::Matrix2d> eig(m);
 
   Eigen::Vector2d c_val = eig.eigenvalues();
