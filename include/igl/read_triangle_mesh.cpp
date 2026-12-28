@@ -129,11 +129,12 @@ IGL_INLINE bool igl::read_triangle_mesh(
   {
     // Convert extension to lower case
     Eigen::MatrixXi T;
+    F.resize(0,3);
     if(!readMESH(fp,V,T,F))
     {
-      return 1;
+      return false;
     }
-    //if(F.size() > T.size() || F.size() == 0)
+    if(T.rows() > 0)
     {
       boundary_facets(T,F);
     }
