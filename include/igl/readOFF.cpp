@@ -38,6 +38,29 @@ IGL_INLINE bool igl::readOFF(
   N.clear();
   C.clear();
 
+  // Measure the file size before reading anything: on Windows, ftell() is
+  // not reliable on a buffered text-mode stream with LF line endings, so
+  // seeking back to a position taken after the counts line can land in the
+  // middle of the vertex list.  The bound below then also covers the
+  // header and counts lines, which only loosens it by a few dozen bytes.
+  long long remaining_bytes = -1;
+  {
+    const long start = ftell(off_file);
+    if(start>=0 && fseek(off_file,0,SEEK_END)==0)
+    {
+      const long end = ftell(off_file);
+      if(fseek(off_file,start,SEEK_SET)!=0)
+      {
+        fclose(off_file);
+        return false;
+      }
+      if(end>=start)
+      {
+        remaining_bytes = (long long)(end-start);
+      }
+    }
+  }
+
   // First line is always OFF
   char header[1000];
   const std::string OFF("OFF");
@@ -64,10 +87,36 @@ IGL_INLINE bool igl::readOFF(
   bool still_comments = true;
   while(still_comments)
   {
-    fgets(line,1000,off_file);
+    if(fgets(line,1000,off_file)==NULL)
+    {
+      printf("Error: readOFF() missing vertex/face counts\n");
+      fclose(off_file);
+      return false;
+    }
     still_comments = (line[0] == '#' || line[0] == '\n');
   }
-  sscanf(line,"%d %d %d",&number_of_vertices,&number_of_faces,&number_of_edges);
+  if(sscanf(line,"%d %d %d",&number_of_vertices,&number_of_faces,
+        &number_of_edges)!=3
+     || number_of_vertices<0 || number_of_faces<0 || number_of_edges<0)
+  {
+    printf("Error: readOFF() invalid vertex/face counts\n");
+    fclose(off_file);
+    return false;
+  }
+  // The claimed counts size the output lists below, so bound them by what
+  // the rest of the file could possibly contain before allocating: a vertex
+  // needs at least "0 0 0" plus a separator and a face at least its valence
+  // digit plus a separator (the final record may omit the separator).
+  // Without this, a few dozen bytes can claim tens of millions of vertices
+  // or faces and force gigabytes of value-initialised lists.  Streams that
+  // cannot be seeked keep the previous behaviour.
+  if(remaining_bytes>=0
+     && 6LL*number_of_vertices + 2LL*number_of_faces > remaining_bytes+2)
+  {
+    printf("Error: readOFF() claimed counts exceed file size\n");
+    fclose(off_file);
+    return false;
+  }
   V.resize(number_of_vertices);
   if (has_normals)
     N.resize(number_of_vertices);
@@ -78,7 +127,14 @@ IGL_INLINE bool igl::readOFF(
   // Read vertices
   for(int i = 0;i<number_of_vertices;)
   {
-    fgets(line, 1000, off_file);
+    if(fgets(line, 1000, off_file)==NULL)
+    {
+      // Do not reparse the previous line: a truncated file would otherwise
+      // fabricate the remaining vertices and report success.
+      printf("Error: readOFF() truncated vertex list\n");
+      fclose(off_file);
+      return false;
+    }
     double x,y,z,nx,ny,nz;
     if(sscanf(line, "%lg %lg %lg %lg %lg %lg",&x,&y,&z,&nx,&ny,&nz)>= 3)
     {
@@ -128,15 +184,26 @@ IGL_INLINE bool igl::readOFF(
     int valence;
     if(fscanf(off_file,"%d",&valence)==1)
     {
+      // Each claimed index needs at least a digit and a separator in the
+      // file, so the same remaining-bytes bound applies to the valence.
+      if(valence<0
+         || (remaining_bytes>=0 && 2LL*valence > remaining_bytes+2))
+      {
+        printf("Error: readOFF() invalid face valence\n");
+        fclose(off_file);
+        return false;
+      }
       face.resize(valence);
       for(int j = 0;j<valence;j++)
       {
         int index;
-        if(j<valence-1)
+        if((j<valence-1
+              ? fscanf(off_file,"%d",&index)
+              : fscanf(off_file,"%d%*[^\n]",&index))!=1)
         {
-          fscanf(off_file,"%d",&index);
-        }else{
-          fscanf(off_file,"%d%*[^\n]",&index);
+          printf("Error: readOFF() truncated face list\n");
+          fclose(off_file);
+          return false;
         }
 
         face[j] = index;
