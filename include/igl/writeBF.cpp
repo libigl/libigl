@@ -19,9 +19,13 @@ IGL_INLINE bool igl::writeBF(
   const Eigen::MatrixBase<DerivedO> & O)
 {
   const int n = WI.rows();
-  assert(n == WI.rows() && "WI must have n rows");
-  assert(n == P.rows()  && "P must have n rows");
-  assert(n == O.rows()  && "O must have n rows");
+  if(WI.cols() != 1 || P.rows() != n || P.cols() != 1 ||
+     O.rows() != n || O.cols() != 3)
+  {
+    fprintf(stderr,
+      "IOError: writeBF() WI and P should be #B by 1 and O #B by 3\n");
+    return false;
+  }
   Eigen::MatrixXd WIPO(n,1+1+3);
   for(int i = 0;i<n;i++)
   {
