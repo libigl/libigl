@@ -73,6 +73,14 @@ IGL_INLINE bool igl::writeMESH(
   //mesh_file<<(T.array()+1).eval().format(format)<<"\n";
   //mesh_file.close();
 
+  if(V.cols() != 3 ||
+     (F.rows() > 0 && F.cols() != 3) ||
+     (T.rows() > 0 && T.cols() != 4))
+  {
+    fprintf(stderr,
+      "IOError: writeMESH() V should be #V by 3, F #F by 3 and T #T by 4\n");
+    return false;
+  }
   FILE * mesh_file = fopen(str.c_str(),"w");
   if(NULL==mesh_file)
   {
