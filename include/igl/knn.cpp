@@ -116,9 +116,9 @@ namespace igl {
         } else {
           IndexType curr_cell = curr_cell_or_point - Vsize;
           if(CH(curr_cell,0) == -1){ //In the case of a leaf
-            if(point_indices.at(curr_cell).size() > 0){
-              //Assumption: Leaves either have one point, or none
-              queue.push(point_indices.at(curr_cell).at(0));
+            //Leaves have more than one point if points coincide
+            for(const IndexType point : point_indices.at(curr_cell)){
+              queue.push(point);
             }
           } else { //Not a leaf
             for(int j = 0; j < 8; j++){

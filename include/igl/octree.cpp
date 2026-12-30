@@ -80,6 +80,25 @@ namespace igl {
       return output;
     };
   
+    // Can this cell or one below it separate the points? Not if they coincide,
+    // or if the centers below no longer move (h is the distance they move by)
+    // and all points are on the same side.
+    auto can_split = [&P](const std::vector<IndexType> & points,
+                          const RowVector3CentersType & center,
+                          const CentersType h){
+      for(int d = 0; d < 3; d++){
+        const bool moves = center(d)+h > center(d)-h;
+        const PointScalar p0 = P(points[0],d);
+        for(const IndexType i : points){
+          if(P(i,d) != p0 &&
+             (moves || (P(i,d) >= center(d)) != (p0 >= center(d)))){
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
     // How many cells do we have so far?
     IndexType m = 0;
   
@@ -90,12 +109,14 @@ namespace igl {
     std::function< void(const ChildrenType, const int) > helper;
     // VSC and clang don't agree on whether MAX_DEPTH needs to be in the capture
     // list.
-    helper = [&helper,&translate_center,&get_octant,&m,
+    helper = [&helper,&translate_center,&get_octant,&can_split,&m,
               &zero_to_seven,&neg_ones,&P,
               &point_indices,&children,&centers,&widths,&MAX_DEPTH]
     (const ChildrenType index, const int depth)-> void
     {
-      if(point_indices.at(index).size() > 1 && depth < MAX_DEPTH){
+      if(point_indices.at(index).size() > 1 && depth < MAX_DEPTH &&
+         can_split(point_indices.at(index),centers.at(index),
+                   widths.at(index)/4)){
         //give the parent access to the children
         children.at(index) = zero_to_seven.array() + m;
         //make the children's data in our arrays
