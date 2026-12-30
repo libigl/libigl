@@ -7,7 +7,6 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 #include "angular_distance.h"
 #include "EPS.h"
-#include "PI.h"
 
 #include <cassert>
 
@@ -17,7 +16,8 @@ IGL_INLINE double igl::angular_distance(
 {
   assert(fabs(A.norm()-1)<FLOAT_EPS && "A should be unit norm");
   assert(fabs(B.norm()-1)<FLOAT_EPS && "B should be unit norm");
-  //// acos is always in [0,2*pi)
-  //return acos(fabs(A.dot(B)));
-  return fmod(2.*acos(A.dot(B)),2.*PI);
+  // Q and -Q represent the same rotation. Eigen computes the smallest
+  // rotation between them without using acos of the dot product, which returns
+  // NaN when round-off makes the dot product slightly larger than 1.
+  return A.angularDistance(B);
 }
