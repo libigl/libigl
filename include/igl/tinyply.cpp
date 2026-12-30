@@ -144,7 +144,7 @@ IGL_INLINE PlyElement::PlyElement(std::istream & is)
 
 template<typename T> IGL_INLINE T ply_read_ascii(std::istream & is)
 {
-    T data;
+    T data = T();
     is >> data;
     return data;
 }
