@@ -82,3 +82,24 @@ TEST_CASE("readOFF: claimed counts bounded by file size", "[igl]")
   REQUIRE(igl::readOFF(minimal,V_min,F_min));
   REQUIRE(V_min.rows() == 1);
 }
+
+TEST_CASE("readOFF: LF line endings read by filename", "[igl]")
+{
+  // Written in binary mode so the file keeps LF endings on Windows, where
+  // a text-mode stream's ftell() position is unreliable once buffered.
+  const std::string filename = "readOFF_lf-endings.off";
+  std::ofstream(filename, std::ios::binary)
+    << "OFF\n4 4 0\n0 0 0\n1 0 0\n0 1 0\n0 0 1\n"
+       "3 0 2 1\n3 0 1 3\n3 0 3 2\n3 1 2 3\n";
+  Eigen::MatrixXd V;
+  Eigen::MatrixXi F;
+  REQUIRE(igl::readOFF(filename,V,F));
+  REQUIRE(V.rows() == 4);
+  REQUIRE(V(0,0) == 0);
+  REQUIRE(V(0,1) == 0);
+  REQUIRE(V(0,2) == 0);
+  REQUIRE(F.rows() == 4);
+  REQUIRE(F(0,0) == 0);
+  REQUIRE(F(0,1) == 2);
+  REQUIRE(F(0,2) == 1);
+}

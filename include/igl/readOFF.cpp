@@ -38,6 +38,29 @@ IGL_INLINE bool igl::readOFF(
   N.clear();
   C.clear();
 
+  // Measure the file size before reading anything: on Windows, ftell() is
+  // not reliable on a buffered text-mode stream with LF line endings, so
+  // seeking back to a position taken after the counts line can land in the
+  // middle of the vertex list.  The bound below then also covers the
+  // header and counts lines, which only loosens it by a few dozen bytes.
+  long long remaining_bytes = -1;
+  {
+    const long start = ftell(off_file);
+    if(start>=0 && fseek(off_file,0,SEEK_END)==0)
+    {
+      const long end = ftell(off_file);
+      if(fseek(off_file,start,SEEK_SET)!=0)
+      {
+        fclose(off_file);
+        return false;
+      }
+      if(end>=start)
+      {
+        remaining_bytes = (long long)(end-start);
+      }
+    }
+  }
+
   // First line is always OFF
   char header[1000];
   const std::string OFF("OFF");
@@ -87,18 +110,6 @@ IGL_INLINE bool igl::readOFF(
   // Without this, a few dozen bytes can claim tens of millions of vertices
   // or faces and force gigabytes of value-initialised lists.  Streams that
   // cannot be seeked keep the previous behaviour.
-  long long remaining_bytes = -1;
-  {
-    const long counts_end = ftell(off_file);
-    if(counts_end>=0 && fseek(off_file,0,SEEK_END)==0)
-    {
-      const long file_end = ftell(off_file);
-      if(file_end>=counts_end && fseek(off_file,counts_end,SEEK_SET)==0)
-      {
-        remaining_bytes = (long long)(file_end-counts_end);
-      }
-    }
-  }
   if(remaining_bytes>=0
      && 6LL*number_of_vertices + 2LL*number_of_faces > remaining_bytes+2)
   {
