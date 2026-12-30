@@ -17,7 +17,27 @@ IGL_INLINE bool igl::writeSTL(
   const Eigen::MatrixBase<DerivedN> & N,
   FileEncoding encoding)
 {
-  assert(N.rows() == 0 || F.rows() == N.rows());
+  // The loops below index V by face indices and N by face number.
+  // Reject inputs that do not have the documented shapes instead of
+  // reading out of bounds in release builds where asserts are disabled.
+  if(V.cols() != 3 || F.cols() != 3 ||
+     (N.rows() > 0 && (N.rows() != F.rows() || N.cols() != 3)))
+  {
+    std::cerr<<"IOError: writeSTL() V and N should be #V by 3 and "
+      "#F by 3, and F should be #F by 3"<<std::endl;
+    return false;
+  }
+  for(int f = 0;f<F.rows();f++)
+  {
+    for(int c = 0;c<3;c++)
+    {
+      if(F(f,c) < 0 || F(f,c) >= V.rows())
+      {
+        std::cerr<<"IOError: writeSTL() face index out of range"<<std::endl;
+        return false;
+      }
+    }
+  }
   if(encoding == FileEncoding::Ascii)
   {
     FILE * stl_file = fopen(filename.c_str(),"w");

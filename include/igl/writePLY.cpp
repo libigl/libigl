@@ -72,7 +72,20 @@ bool igl::writePLY(
     std::vector<EDScalar> _ed;
 
     // check dimensions
-    if( V.cols()!=3)
+    // tinyply writes each element property for the element count declared
+    // by the first property, so per-vertex, per-face and per-edge data
+    // must have the documented number of rows and columns. Reject
+    // mismatched inputs instead of reading past the copied buffers.
+    if( V.cols()!=3 || F.cols()>255 ||
+        (N.rows()>0 && (N.rows()!=V.rows() || N.cols()!=3)) ||
+        (UV.rows()>0 && (UV.rows()!=V.rows() || UV.cols()!=2)) ||
+        (VD.cols()>0 && (VD.rows()!=V.rows() ||
+          VD.cols()!=static_cast<Eigen::Index>(VDheader.size()))) ||
+        (FD.cols()>0 && (FD.rows()!=F.rows() ||
+          FD.cols()!=static_cast<Eigen::Index>(FDheader.size()))) ||
+        (E.rows()>0 && E.cols()!=2) ||
+        (ED.cols()>0 && (ED.rows()!=E.rows() ||
+          ED.cols()!=static_cast<Eigen::Index>(EDheader.size()))))
     {
       std::cerr << "writePLY: unexpected dimensions " << std::endl;
       return false;

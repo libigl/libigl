@@ -65,6 +65,14 @@ IGL_INLINE bool igl::writeMSH(
     try
     {
         // error checks
+        if(X.cols() != 3 ||
+           (Tri.rows() > 0 && Tri.cols() != 3) ||
+           (Tet.rows() > 0 && Tet.cols() != 4) ||
+           (TriTag.size() > 0 &&
+             (TriTag.rows() != Tri.rows() || TriTag.cols() != 1)) ||
+           (TetTag.size() > 0 &&
+             (TetTag.rows() != Tet.rows() || TetTag.cols() != 1)))
+            throw std::invalid_argument("Mesh matrix shape mismatch");
         if(!XFields.empty())
         {
             if(XFields.size()!=XF.size())
@@ -83,6 +91,8 @@ IGL_INLINE bool igl::writeMSH(
 
             for(int i=0;i<EFields.size();++i)
             {
+                if(TriF[i].cols()!=TetF[i].cols())
+                    throw std::invalid_argument("Element field dimensionality mismatch");
                 if(TriF[i].rows()!=Tri.rows())
                     throw std::invalid_argument("Triangle field size mismatch");
                 if(TetF[i].rows()!=Tet.rows())

@@ -30,6 +30,25 @@ IGL_INLINE bool igl::writeOBJ(
   const Eigen::MatrixBase<DerivedTC>& TC,
   const Eigen::MatrixBase<DerivedFTC>& FTC)
 {
+  // The loops below index CN, TC, FN and FTC by their documented shapes.
+  // Reject mismatched inputs instead of reading out of bounds. In
+  // particular, readOBJ can return non-empty CN with an empty FN when an
+  // OBJ file declares normals that no face (or only later faces) use.
+  if(CN.rows() > 0 &&
+     (CN.cols() != 3 || FN.rows() != F.rows() || FN.cols() != F.cols()))
+  {
+    fprintf(stderr,
+      "IOError: writeOBJ() CN should be #CN by 3 and FN should match F\n");
+    return false;
+  }
+  if(TC.rows() > 0 &&
+     ((TC.cols() != 2 && TC.cols() != 3) ||
+      FTC.rows() != F.rows() || FTC.cols() != F.cols()))
+  {
+    fprintf(stderr,
+      "IOError: writeOBJ() TC should be #TC by 2|3 and FTC should match F\n");
+    return false;
+  }
   FILE * obj_file = fopen(str.c_str(),"w");
   if(NULL==obj_file)
   {
