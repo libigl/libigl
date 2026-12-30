@@ -13,6 +13,7 @@
 #include "polygon_corners.h"
 #include "polygons_to_triangles.h"
 
+#include <algorithm>
 #include <cassert>
 #include <iostream>
 #include <cstdio>
@@ -336,7 +337,11 @@ IGL_INLINE bool igl::readOBJ(
     }
   }
 
-  if(!vFN.empty() && !vFN[0].empty())
+  // Convert whenever any face carries normal indices. Checking only the
+  // first face silently dropped FN for files whose first face has none
+  // but later faces do, leaving callers with CN set and FN empty.
+  if(std::any_of(vFN.begin(),vFN.end(),
+       [](const std::vector<int> & row){ return !row.empty(); }))
   {
     bool FN_rect = igl::list_to_matrix(vFN,FN);
     if(!FN_rect)
