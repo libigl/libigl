@@ -14,6 +14,22 @@ IGL_INLINE bool igl::writeTGF(
   const std::vector<std::vector<double> > & C,
   const std::vector<std::vector<int> > & E)
 {
+  for(const auto & row : C)
+  {
+    if(row.size() != 3)
+    {
+      printf("IOError: writeTGF() vertices should have 3 coordinates\n");
+      return false;
+    }
+  }
+  for(const auto & row : E)
+  {
+    if(row.size() != 2)
+    {
+      printf("IOError: writeTGF() edges should have 2 indices\n");
+      return false;
+    }
+  }
   FILE * tgf_file = fopen(tgf_filename.c_str(),"w");
   if(NULL==tgf_file)
   {
