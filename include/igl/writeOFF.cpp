@@ -16,7 +16,11 @@ IGL_INLINE bool igl::writeOFF(
   const Eigen::MatrixBase<DerivedV>& V,
   const Eigen::MatrixBase<DerivedF>& F)
 {
-  assert(V.cols() == 3 && "V should have 3 columns");
+  if(V.cols() != 3)
+  {
+    fprintf(stderr,"IOError: writeOFF() V should have 3 columns\n");
+    return false;
+  }
   std::ofstream s(fname);
   if(!s.is_open())
   {
@@ -39,8 +43,11 @@ IGL_INLINE bool igl::writeOFF(
   const Eigen::MatrixBase<DerivedF>& F,
   const Eigen::MatrixBase<DerivedC>& C)
 {
-  assert(V.cols() == 3 && "V should have 3 columns");
-  assert(C.cols() == 3 && "C should have 3 columns");
+  if(V.cols() != 3 || C.cols() != 3)
+  {
+    fprintf(stderr,"IOError: writeOFF() V and C should have 3 columns\n");
+    return false;
+  }
 
   if(V.rows() != C.rows())
   {
@@ -56,7 +63,7 @@ IGL_INLINE bool igl::writeOFF(
   }
 
   //Check if RGB values are in the range [0..1] or [0..255]
-  int rgbScale = (C.maxCoeff() <= 1.0)?255:1;
+  int rgbScale = (C.size() == 0 || C.maxCoeff() <= 1.0)?255:1;
   // Use RGB_Array instead of RGB because of clash with mingw macro 
   // (https://github.com/libigl/libigl/pull/679)
   Eigen::Matrix<typename DerivedC::Scalar,Eigen::Dynamic,Eigen::Dynamic> RGB_Array = rgbScale * C;
