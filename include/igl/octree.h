@@ -21,7 +21,9 @@ namespace igl
   /// octree. Each cell stores its points, children, center location and width.
   /// Our octree is not dense. We use the following rule: if the current cell
   /// has any number of points, it will have all 8 children. A leaf cell will
-  /// have -1's as its list of child indices.
+  /// have -1's as its list of child indices. Leaves have at most one point,
+  /// unless points coincide (or are too close to be separated), in which case
+  /// they share a leaf.
   ///
   /// We use a binary numbering of children. Treating the parent cell's center
   /// as the origin, we number the octants in the following manner:
