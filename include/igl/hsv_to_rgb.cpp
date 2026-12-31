@@ -26,10 +26,11 @@ IGL_INLINE void igl::hsv_to_rgb(
   // From medit
   double f,p,q,t,hh;
   int    i;
-  // shift the hue to the range [0, 360] before performing calculations
-  hh = ((360 + ((int)h % 360)) % 360) / 60.;
-  i = (int)std::floor(hh);    /* largest int <= h     */
-  f = hh - i;                    /* fractional part of h */
+  // Keep the fractional part of the hue when wrapping negative sectors.
+  hh = std::fmod(h,360.0) / 60.0;
+  i = static_cast<int>(std::floor(hh));
+  f = hh - i;
+  i = (i + 6) % 6;
   p = v * (1.0 - s);
   q = v * (1.0 - (s * f));
   t = v * (1.0 - (s * (1.0 - f)));

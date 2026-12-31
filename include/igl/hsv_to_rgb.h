@@ -11,7 +11,7 @@
 #include <Eigen/Core>
 namespace igl
 {
-  /// Convert RGB to HSV
+  /// Convert HSV to RGB
   ///
   /// @param[in] hsv with
   ///   - h hue value (degrees: [0,360]. Values outside this range will be mapped periodically to [0,360].)
