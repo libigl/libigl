@@ -409,3 +409,36 @@ TEST_CASE("readPLY: vertex element without coordinates", "[igl]")
     expected_VD << 0.25, 0.5;
     test_common::assert_eq(VD,expected_VD);
 }
+
+TEST_CASE("readPLY: face list count missing from the data section", "[igl]")
+{
+    // The header declares a face, but the data section stops after the three
+    // vertices. tinyply reads the absent list count off a stream that has
+    // already failed, and ply_read_ascii returned its uninitialised local, so
+    // the sizing pass and the filling pass disagreed on the length of the
+    // face and the fill wrote past the buffer the sizing pass had allocated.
+    const char *ply_no_faces =
+"ply\n"
+"format ascii 1.0\n"
+"element vertex 3\n"
+"property float x\n"
+"property float y\n"
+"property float z\n"
+"element face 1\n"
+"property list uchar int vertex_indices\n"
+"end_header\n"
+"0 0 0\n"
+"1 0 0\n"
+"0 1 0\n";
+
+    std::ofstream f("no_faces.ply");
+    f.write(ply_no_faces, strlen(ply_no_faces));
+    f.close();
+
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi F;
+    REQUIRE (igl::readPLY("no_faces.ply", V, F));
+    REQUIRE (V.rows() == 3);
+    REQUIRE (V.cols() == 3);
+    REQUIRE (F.size() == 0);
+}
