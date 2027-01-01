@@ -37,6 +37,45 @@ IGL_INLINE bool igl::readMESH(
 #endif
   char line[LINE_MAX];
 
+  // Measure the file before reading anything: on Windows, ftell() is not
+  // reliable on a text-mode stream that has already been buffered.
+  // Stays -1 if the stream can't be seeked.
+  long long num_bytes = -1;
+  const long start = ftell(mesh_file);
+  if(start >= 0 && fseek(mesh_file,0,SEEK_END) == 0)
+  {
+    const long end = ftell(mesh_file);
+    if(fseek(mesh_file,start,SEEK_SET) != 0)
+    {
+      fprintf(stderr,"Error: could not rewind mesh file...\n");
+      fclose(mesh_file);
+      return false;
+    }
+    if(end >= start)
+    {
+      num_bytes = (long long)end - start;
+    }
+  }
+
+  // Read the number of elements in a section. Each element is a record of
+  // num_fields numbers and each number takes at least two bytes (a digit and a
+  // separator; the header makes up for one missing at the end of the file), so
+  // reject counts that the file is too short to contain before they are used to
+  // allocate anything.
+  const auto read_count = [&](const int num_fields, int & count)->bool
+  {
+    if(1 != fscanf(mesh_file," %d",&count) || count < 0)
+    {
+      return false;
+    }
+    if(num_bytes >= 0 && 2LL*num_fields*count > num_bytes)
+    {
+      fprintf(stderr,"Error: file is too short for %d elements\n",count);
+      return false;
+    }
+    return true;
+  };
+
   // eat comments at beginning of file
   const auto eat_comments = [&]()->bool
   {
@@ -72,7 +111,12 @@ IGL_INLINE bool igl::readMESH(
     }
     return has_line;
   };
-  eat_comments();
+  if(!eat_comments())
+  {
+    fprintf(stderr,"Error: mesh file is empty...\n");
+    fclose(mesh_file);
+    return false;
+  }
 
   char str[LINE_MAX];
   sscanf(line," %s",str);
@@ -115,7 +159,7 @@ IGL_INLINE bool igl::readMESH(
     }else if(0==strcmp(str,"Vertices"))
     {
       int number_of_vertices;
-      if(1 != fscanf(mesh_file," %d",&number_of_vertices) || number_of_vertices > 1000000000)
+      if(!read_count(4,number_of_vertices) || number_of_vertices > 1000000000)
       {
         fprintf(stderr,"Error: expecting number of vertices less than 10^9...\n");
         fclose(mesh_file);
@@ -139,7 +183,7 @@ IGL_INLINE bool igl::readMESH(
     }else if(0==strcmp(str,"Triangles"))
     {
       int number_of_triangles;
-      if(1 != fscanf(mesh_file," %d",&number_of_triangles))
+      if(!read_count(4,number_of_triangles))
       {
         fprintf(stderr,"Error: expecting number of triangles...\n");
         fclose(mesh_file);
@@ -153,7 +197,8 @@ IGL_INLINE bool igl::readMESH(
       {
         if(4 != fscanf(mesh_file," %d %d %d %d",&tri[0],&tri[1],&tri[2],&extra))
         {
-          printf("Error: expecting triangle indices...\n");
+          fprintf(stderr,"Error: expecting triangle indices...\n");
+          fclose(mesh_file);
           return false;
         }
         for(int j = 0;j<3;j++)
@@ -164,7 +209,7 @@ IGL_INLINE bool igl::readMESH(
     }else if(0==strcmp(str,"Tetrahedra"))
     {
       int number_of_tetrahedra;
-      if(1 != fscanf(mesh_file," %d",&number_of_tetrahedra))
+      if(!read_count(5,number_of_tetrahedra))
       {
         fprintf(stderr,"Error: expecting number of tetrahedra...\n");
         fclose(mesh_file);
@@ -190,7 +235,7 @@ IGL_INLINE bool igl::readMESH(
     }else if(0==strcmp(str,"Edges"))
     {
       int number_of_edges;
-      if(1 != fscanf(mesh_file," %d",&number_of_edges))
+      if(!read_count(3,number_of_edges))
       {
         fprintf(stderr,"Error: expecting number of edges...\n");
         fclose(mesh_file);
