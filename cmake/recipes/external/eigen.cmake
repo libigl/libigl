@@ -5,15 +5,21 @@ endif()
 message(STATUS "Third-party: creating target 'Eigen3::Eigen'")
 
 include(FetchContent)
+# Header-only dependency: populate without adding upstream CMake targets.
 FetchContent_Declare(
     eigen
     GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
     GIT_TAG tags/5.0.1
     GIT_SHALLOW TRUE
+    SOURCE_SUBDIR _no_subdirectory
 )
-FetchContent_GetProperties(eigen)
-if(NOT eigen_POPULATED)
-    FetchContent_Populate(eigen)
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
+    FetchContent_MakeAvailable(eigen)
+else()
+    FetchContent_GetProperties(eigen)
+    if(NOT eigen_POPULATED)
+        FetchContent_Populate(eigen)
+    endif()
 endif()
 
 add_library(Eigen3_Eigen INTERFACE)

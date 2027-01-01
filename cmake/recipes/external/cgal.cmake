@@ -9,12 +9,17 @@ FetchContent_Declare(
     cgal
     URL https://github.com/CGAL/cgal/releases/download/v6.0.1/CGAL-6.0.1-library.tar.xz
     URL_MD5 ea827f6778063e00554ae41f4c845492
+    SOURCE_SUBDIR _no_subdirectory
 )
-FetchContent_GetProperties(cgal)
-if(cgal_POPULATED)
-    return()
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
+    FetchContent_MakeAvailable(cgal)
+else()
+    FetchContent_GetProperties(cgal)
+    if(cgal_POPULATED)
+        return()
+    endif()
+    FetchContent_Populate(cgal)
 endif()
-FetchContent_Populate(cgal)
 
 function(cgal_import_target)
     macro(ignore_package NAME VERSION_NUM)

@@ -90,4 +90,20 @@ if(LIBIGL_BUILD_TESTS)
             "-DCXX_FLAGS=${CMAKE_CXX_FLAGS}"
             -P "${libigl_SOURCE_DIR}/tests/cmake/installed_package.cmake")
     set_tests_properties(installed_package PROPERTIES TIMEOUT 300)
+    add_test(NAME fetchcontent_cmp0169
+        COMMAND ${CMAKE_COMMAND}
+            "-DLIBIGL_SOURCE_DIR=${libigl_SOURCE_DIR}"
+            "-DEIGEN_INCLUDE_DIR=$<TARGET_PROPERTY:Eigen3::Eigen,INTERFACE_INCLUDE_DIRECTORIES>"
+            "-DTEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/fetchcontent-cmp0169-test"
+            "-DGENERATOR=${CMAKE_GENERATOR}"
+            "-DGENERATOR_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+            "-DGENERATOR_TOOLSET=${CMAKE_GENERATOR_TOOLSET}"
+            "-DC_COMPILER=${CMAKE_C_COMPILER}"
+            "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+            "-DC_COMPILER_TARGET=${CMAKE_C_COMPILER_TARGET}"
+            "-DCXX_COMPILER_TARGET=${CMAKE_CXX_COMPILER_TARGET}"
+            "-DC_FLAGS=${CMAKE_C_FLAGS}"
+            "-DCXX_FLAGS=${CMAKE_CXX_FLAGS}"
+            -P "${libigl_SOURCE_DIR}/tests/cmake/fetchcontent_cmp0169.cmake")
+    set_tests_properties(fetchcontent_cmp0169 PROPERTIES TIMEOUT 180)
 endif()
