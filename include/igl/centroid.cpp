@@ -35,16 +35,22 @@ IGL_INLINE void igl::centroid(
       "cen should be sizeable to 3 vector");
   cen.setZero(3);
   vol = 0;
+  // Integrate in a local frame to avoid cancellation in the squared coordinates.
+  typedef Eigen::Matrix<typename DerivedV::Scalar,1,3> RowVector3S;
+  RowVector3S origin = RowVector3S::Zero();
+  if(m > 0)
+  {
+    origin = V.row(F(0,0));
+  }
   // loop over faces
   for(int f = 0;f<m;f++)
   {
     // "Calculating the volume and centroid of a polyhedron in 3d" [Nuernberg 2013]
     // http://www2.imperial.ac.uk/~rn/centroid.pdf
     // rename corners
-    typedef Eigen::Matrix<typename DerivedV::Scalar,1,3> RowVector3S;
-    const RowVector3S & a = V.row(F(f,0));
-    const RowVector3S & b = V.row(F(f,1));
-    const RowVector3S & c = V.row(F(f,2));
+    const RowVector3S a = V.row(F(f,0)) - origin;
+    const RowVector3S b = V.row(F(f,1)) - origin;
+    const RowVector3S c = V.row(F(f,2)) - origin;
     // un-normalized normal
     const RowVector3S & n = (b-a).cross(c-a);
     // total volume via divergence theorem: ∫ 1
@@ -54,6 +60,10 @@ IGL_INLINE void igl::centroid(
         (c+a).array().square()).array());
   }
   cen *= 1./(2.*vol);
+  for(int d = 0; d < 3; ++d)
+  {
+    cen(d) += origin(d);
+  }
 }
 
 template <
